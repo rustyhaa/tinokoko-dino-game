@@ -25,10 +25,12 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
+    flex-wrap: wrap;
+    gap: 8px 12px;
     margin-bottom: 10px;
   }
   h1 {
+    white-space: nowrap;
     font-size: 18px;
     font-weight: 800;
     letter-spacing: -0.02em;
@@ -36,6 +38,7 @@
   }
   #pills {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 8px;
   }
@@ -46,6 +49,15 @@
     box-shadow: 0 1px 3px rgba(90, 70, 54, 0.08);
     font-size: 14px;
     white-space: nowrap;
+  }
+  .draw-link {
+    color: inherit;
+    font-weight: 700;
+    text-decoration: none;
+  }
+  .draw-link:focus-visible {
+    outline: 3px solid #6FB39A;
+    outline-offset: 2px;
   }
   .pill b {
     font-size: 16px;
@@ -214,6 +226,7 @@
     <div id="pills">
       <span class="pill">⭐ <b id="score">0</b>개</span>
       <span class="pill">최고 ⭐ <b id="best">0</b>개</span>
+      <a class="pill draw-link" href="draw.html">🎨 그림그리기</a>
       <button id="mute" class="round" type="button" aria-label="소리 끄기">🔊</button>
     </div>
   </header>
