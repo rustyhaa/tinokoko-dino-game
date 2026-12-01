@@ -319,7 +319,19 @@ H.speakSeq = (parts, onStart) => {
     if (busy) speakT = setTimeout(() => { if (!started && H._u === us && !ss.speaking && !ss.pending) go(); }, 120);
   } catch (e) {}
 };
-H.speak = text => { if (muted()) return; if (!play(String(text), () => H.speakSeq([text]))) H.speakSeq([text]); };   // 번들 문장 음성이 있으면 그 목소리로, 없으면 기기 음성. 빠르기·높이는 늘 같음 (예전 rate 인자는 무시)
+// 번들 문장 재생 전용: 자동 재생이 막히면(첫 시범처럼 손을 대기 전) 기기 음성으로 새지 않고, 첫 터치 때 번들 음성으로 재생한다
+let queuedSay = null;
+function playQ(key, onBlocked) {
+  const url = H.voices.get(key); if (!url) return false;
+  try {
+    if (window.speechSynthesis) speechSynthesis.cancel(); if (curAudio) curAudio.pause();
+    const a = curAudio = new Audio(url);
+    const pr = a.play(); if (pr && pr.catch) pr.catch(() => { if (curAudio === a) curAudio = null; if (onBlocked) onBlocked(); });
+    return true;
+  } catch (e) { return false; }
+}
+['pointerdown', 'touchend', 'click'].forEach(ev => addEventListener(ev, () => { if (queuedSay && !muted()) { const q = queuedSay; queuedSay = null; playQ(q, null); } }, { capture: true, passive: true }));
+H.speak = text => { if (muted()) return; const t = String(text); if (H.voices.has(t)) { playQ(t, () => { queuedSay = t; }); return; } H.speakSeq([t]); };   // 번들 문장이 있으면 그 목소리로만, 없으면 기기 음성. 빠르기·높이는 늘 같음 (예전 rate 인자는 무시)
 function tts(text) { H.speak(text); }
 // 부모 녹음 재생. 브라우저가 재생을 막으면(자동 재생 제한 등) 기기 음성으로 대신 말함
 function play(key, fallback) {
