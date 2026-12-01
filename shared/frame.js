@@ -116,11 +116,11 @@ function jingle(name) {
 }
 function say(text) {
   try {
-    if (window.H && H.speak) { if (!isMuted()) H.speak(text, 1.0); return; }   // 공통 말하기 (기기별 무음 대비)
+    if (window.H && window.H.speak) { if (!isMuted()) window.H.speak(text, 1.0); return; }   // 공통 말하기 (기기별 무음 대비)
     const ss = window.speechSynthesis; if (!ss || isMuted()) return;
     ss.cancel();
-    const u = new SpeechSynthesisUtterance(text); u.lang = 'ko-KR'; u.rate = 1.0; u.pitch = (window.H && H.PITCH) || 1.05;
-    const v = ((window.H && H.koVoice && H.koVoice()) || speechSynthesis.getVoices().find(v => /^ko/i.test(v.lang))); if (v) u.voice = v;
+    const u = new SpeechSynthesisUtterance(text); u.lang = 'ko-KR'; u.rate = 1.0; u.pitch = (window.H && window.H.PITCH) || 1.05;
+    const v = ((window.H && window.H.koVoice && window.H.koVoice()) || speechSynthesis.getVoices().find(v => /^ko/i.test(v.lang))); if (v) u.voice = v;
     ss.speak(u);
   } catch (e) {}
 }
@@ -143,7 +143,7 @@ document.addEventListener('touchmove', e => { if (e.touches.length > 1) e.preven
 // 다른 앱으로 넘어가거나 화면이 꺼지면: 소리·읽기 멈춤 (rAF 는 브라우저가 멈추고, 돌아오면 TK 루프가 dt 를 0.05초로 자름)
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden) return;
-  try { if (fa && fa.suspend) fa.suspend(); if (window.TK && TK.suspend) TK.suspend(); if (window.H && H.hush) H.hush(); else if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) {}
+  try { if (fa && fa.suspend) fa.suspend(); if (window.TK && TK.suspend) TK.suspend(); if (window.H && window.H.hush) window.H.hush(); else if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) {}
 });
 
 // ---------- 나갈 때 인사 ----------
