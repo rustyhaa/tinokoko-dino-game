@@ -383,6 +383,14 @@ H.recLoad = () => db().then(d => new Promise(res => { const t = d.transaction('c
 H.recSave = (key, blob) => tx('readwrite', st => st.put(blob, key)).then(() => { H.voices.set(key, URL.createObjectURL(blob)); });
 H.recDel = key => tx('readwrite', st => st.delete(key)).then(() => { H.voices.delete(key); });
 H.recLoad();
+// 번들 음성 (ElevenLabs Sohyun, shared/voice/): 부모 녹음이 없는 항목만 채운다.
+//  부모 녹음(recLoad/recSave)은 항상 덮어쓰므로 녹음이 언제나 우선한다.
+try {
+  fetch(new URL('voice/manifest.json', SHARED).href).then(r => r.ok ? r.json() : null).then(m => {
+    if (!m) return;
+    Object.keys(m).forEach(k => { if (!H.voices.has(k)) H.voices.set(k, new URL('voice/' + m[k], SHARED).href); });
+  }).catch(() => {});
+} catch (e) {}
 
 // ---------- 오늘 본 글자 (부모 화면에서만 보여줌) ----------
 const today = () => { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
