@@ -85,7 +85,7 @@ ROOT_SW = """// 티노코코 놀이터 오프라인 저장 (사이트 맨 위에
 const VERSION = '{version}';
 const PRECACHE = {precache};
 self.addEventListener('install', e => {{
-  e.waitUntil(caches.open(VERSION).then(c => c.addAll(PRECACHE)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(VERSION).then(c => Promise.allSettled(PRECACHE.map(u => c.add(u)))).then(() => self.skipWaiting()));
 }});
 self.addEventListener('activate', e => {{
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('playground-') && k !== VERSION).map(k => caches.delete(k))))
@@ -338,6 +338,7 @@ def build():
     for f in files:
         p = os.path.join(ROOT, f, 'index.html') if f.endswith('/') else os.path.join(ROOT, f)
         with open(p, 'rb') as fh: h.update(fh.read())
+    h.update(ROOT_SW.encode('utf-8'))
     version = 'playground-' + h.hexdigest()[:10]
     write(os.path.join(ROOT, 'sw.js'), ROOT_SW.format(version=version, precache=json.dumps(['./'] + ['./' + f for f in files], ensure_ascii=False, indent=1)))
     print('built', len(GAMES), 'engine games +', len(STANDALONE), 'standalone,', len(files), 'precached files,', version)
