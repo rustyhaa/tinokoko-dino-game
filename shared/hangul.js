@@ -319,7 +319,7 @@ H.speakSeq = (parts, onStart) => {
     if (busy) speakT = setTimeout(() => { if (!started && H._u === us && !ss.speaking && !ss.pending) go(); }, 120);
   } catch (e) {}
 };
-H.speak = text => H.speakSeq([text]);   // 빠르기·높이는 늘 같음 (예전 rate 인자는 무시)
+H.speak = text => { if (muted()) return; if (!play(String(text), () => H.speakSeq([text]))) H.speakSeq([text]); };   // 번들 문장 음성이 있으면 그 목소리로, 없으면 기기 음성. 빠르기·높이는 늘 같음 (예전 rate 인자는 무시)
 function tts(text) { H.speak(text); }
 // 부모 녹음 재생. 브라우저가 재생을 막으면(자동 재생 제한 등) 기기 음성으로 대신 말함
 function play(key, fallback) {

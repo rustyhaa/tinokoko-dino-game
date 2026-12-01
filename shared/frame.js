@@ -108,6 +108,12 @@ function ftone(f, delay, dur, vol, type = 'sine') {
   o.type = type; o.frequency.value = f; gn.gain.setValueAtTime(0.0001, t); gn.gain.exponentialRampToValueAtTime(vol, t + 0.02); gn.gain.exponentialRampToValueAtTime(0.0001, t + dur);
   o.connect(gn); gn.connect(fa.destination); o.start(t); o.stop(t + dur + 0.05);
 }
+// 오르골 징글 (ElevenLabs Music, shared/voice/): 인사·자장가 전자음을 대신함
+let jingleAudio = null;
+function jingle(name) {
+  if (isMuted()) return;
+  try { if (jingleAudio) jingleAudio.pause(); jingleAudio = new Audio(SHARED + 'voice/' + name); jingleAudio.volume = 0.45; const p = jingleAudio.play(); if (p && p.catch) p.catch(() => {}); } catch (e) {}
+}
 function say(text) {
   try {
     if (window.H && H.speak) { if (!isMuted()) H.speak(text, 1.0); return; }   // 공통 말하기 (기기별 무음 대비)
@@ -149,7 +155,7 @@ function goodbye() {
   document.body.appendChild(bye);
   requestAnimationFrame(() => bye.classList.add('show'));
   setTimeout(() => bye.querySelectorAll('img').forEach(i => i.classList.add('wave')), 450);
-  faudio(); say('안녕!'); [784, 659.25, 523.25].forEach((f, i) => ftone(f, i * 0.14, 0.3, 0.12, 'triangle'));
+  say('안녕!'); jingle('jingle_hello.mp3');
   setTimeout(() => { location.href = HUB; }, 1400);
 }
 addEventListener('pageshow', e => { if (e.persisted) { leaving = false; window.__paused = sleeping; const b = document.getElementById('tkbye'); if (b) b.remove(); } });   // 뒤로 돌아왔을 때
@@ -177,8 +183,7 @@ function startSleep() {
     document.body.appendChild(sleepEl);
   }
   sleepEl.classList.add('show'); requestAnimationFrame(() => requestAnimationFrame(() => sleepEl.classList.add('dark')));
-  faudio(); ftone(520, 0, 1.1, 0.12); ftone(660, 0.7, 1.1, 0.1); say('잘 자!');
-  [261.63, 261.63, 392, 392, 440, 440, 392, 349.23, 349.23, 329.63, 329.63, 293.66, 293.66, 261.63].forEach((f, i) => ftone(f, 1.8 + i * 0.5, 0.6, 0.07));
+  say('잘 자!'); jingle('jingle_sleep.mp3');
   clearInterval(zTimer);
   zTimer = setInterval(() => {
     if (!sleeping) return;
@@ -266,7 +271,7 @@ function drawDeco(t, dt) {
     g.restore();
     if (!bdaySaid) {
       bdaySaid = true; let said = ''; try { said = localStorage.getItem('tk-bday-said') || ''; } catch (e) {}
-      if (said !== st.day) { try { localStorage.setItem('tk-bday-said', st.day); } catch (e) {} setTimeout(() => { [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => ftone(f, i * 0.14, 0.4, 0.12, 'triangle')); if (HG && HG.speak && !isMuted()) HG.speak('생일 축하해, ' + st.names.join(', ')); }, 1200); }
+      if (said !== st.day) { try { localStorage.setItem('tk-bday-said', st.day); } catch (e) {} setTimeout(() => { jingle('jingle_hello.mp3'); if (HG && HG.speak && !isMuted()) HG.speak('생일 축하해, ' + st.names.join(', ')); }, 1200); }
     }
   }
 }
