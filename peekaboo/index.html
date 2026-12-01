@@ -135,11 +135,11 @@ function sFanfare() {
 }
 function say(text) {
   try {
-    if (window.H && H.speak) { if (!muted) H.speak(text, 1.0); return; }   // 공통 말하기 (기기별 무음 대비)
+    if (HG && HG.speak) { if (!muted) HG.speak(text, 1.0); return; }   // 공통 말하기 (기기별 무음 대비)
     const ss = window.speechSynthesis; if (!ss || muted) return;
     ss.cancel();
-    const u = new SpeechSynthesisUtterance(text); u.lang = 'ko-KR'; u.rate = 1.0; u.pitch = (window.H && H.PITCH) || 1.05;
-    const v = ((window.H && H.koVoice && H.koVoice()) || speechSynthesis.getVoices().find(v => /^ko/i.test(v.lang))); if (v) u.voice = v;
+    const u = new SpeechSynthesisUtterance(text); u.lang = 'ko-KR'; u.rate = 1.0; u.pitch = (HG && HG.PITCH) || 1.05;
+    const v = ((HG && HG.koVoice && HG.koVoice()) || speechSynthesis.getVoices().find(v => /^ko/i.test(v.lang))); if (v) u.voice = v;
     ss.speak(u);
   } catch (e) {}
 }
