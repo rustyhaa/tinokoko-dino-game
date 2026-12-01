@@ -4,6 +4,7 @@
 구조
   shared/tk.js, shared/frame.js   공통 엔진 / 공통 틀(집 버튼·별 시범·잘 시간·인사·모바일 보정)  ← 직접 작성
   shared/assets/*.png             저장소 assets/ 의 *_v2 스프라이트 5장을 원본 그대로 복사         ← 이 스크립트
+  shared/assets/<승인 포즈>.webp  art/library 원본(1024)에서 LIB_POSES 만 높이 512 로 줄여 넣음   ← 이 스크립트
   shared/icons/icon-*.png         놀이터 앱 아이콘 (코드로 그림)                                    ← 이 스크립트
   <게임>/game.js                  게임 규칙                                                           ← 직접 작성
   <게임>/index.html               공통 틀 HTML (tk.js + frame.js + game.js)                           ← 이 스크립트
@@ -19,6 +20,12 @@ from PIL import Image, ImageDraw
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SPRITES = ['tino_run_v2', 'tino_jump_v2', 'coco_run_v2', 'coco_jump_v2', 'coco_laugh_v2']
+# 디자인 에셋 라이브러리(art/library, 승인 포즈 원본 높이 1024)에서 게임에 쓰는 것만 높이 512 WebP 로 줄여 shared/assets/ 에.
+# 원본은 사이트·오프라인 목록에 넣지 않는다. 쌍둥이는 같은 포즈를 같은 높이로 쓰므로 키가 맞는다.
+LIB_POSES = ['wave', 'waveboth',   # 나갈 때 인사 (frame.js)
+             'sit', 'sitcross']    # 잘 시간 (frame.js)
+LIB_SPRITES = ['%s_%s_v2' % (k, p) for p in LIB_POSES for k in ('tino', 'coco')]
+LIB_H = 512
 GAMES = {   # 엔진(tk.js)으로 만든 게임
     'bath':   ('티노코코 글자 목욕',   '#d8f1ff'),
     'boat':   ('티노코코 첫소리 배',   '#9fdcff'),
@@ -292,6 +299,11 @@ def build():
         if not fresh(src, out) or os.path.getmtime(__file__) > os.path.getmtime(out): fill_sprite_holes(Image.open(src)).save(out, 'WEBP', quality=88, method=6)
         old = os.path.join(ROOT, 'shared', 'assets', s + '.png')
         if os.path.exists(old): os.remove(old)
+    for s in LIB_SPRITES:
+        src, out = os.path.join(ROOT, 'art', 'library', s + '.webp'), os.path.join(ROOT, 'shared', 'assets', s + '.webp')
+        if not fresh(src, out) or os.path.getmtime(__file__) > os.path.getmtime(out):
+            im = Image.open(src).convert('RGBA')
+            im.resize((round(im.width * LIB_H / im.height), LIB_H), Image.LANCZOS).save(out, 'WEBP', quality=88, method=6)
     for n in (180, 192, 512):
         os.makedirs(os.path.join(ROOT, 'shared', 'icons'), exist_ok=True)
         playground_icon(n).save(os.path.join(ROOT, 'shared', 'icons', 'icon-%d.png' % n))
@@ -324,7 +336,7 @@ def build():
             for f in sorted(fn):
                 if f.endswith('.mp3'): files.append(os.path.relpath(os.path.join(dp, f), ROOT).replace(os.sep, '/'))
     files += sorted('assets/' + f for f in os.listdir(os.path.join(ROOT, 'assets')) if f.endswith('.png'))   # 러너 그림
-    files += pics + ['shared/assets/%s.webp' % s for s in SPRITES] + ['shared/icons/icon-%d.png' % n for n in (180, 192, 512)]
+    files += pics + ['shared/assets/%s.webp' % s for s in SPRITES + LIB_SPRITES] + ['shared/icons/icon-%d.png' % n for n in (180, 192, 512)]
     for name in THREE_D:
         files += [name + '/', name + '/index.html', name + '/game.js']
     vend = os.path.join(ROOT, 'shared', 'vendor', 'three')
