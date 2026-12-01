@@ -1,0 +1,367 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>티노코코 그림그리기</title>
+<link rel="manifest" href="../games/manifest.webmanifest">
+<meta name="theme-color" content="#fff8e7">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="한글 놀이터">
+<link rel="apple-touch-icon" href="../shared/icons/icon-180.png">
+<style>
+  /* 그림그리기: 갤럭시탭 A8(1280×800 CSS px, dpr 1.5) 기준. 가로·세로 모두 화면을 꽉 채운다.
+     왼쪽 위 집 버튼(68px)은 frame.js 가 그린다 → 툴바는 그 오른쪽에서 시작. */
+  [hidden] { display: none !important; }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    height: 100%;
+    overflow: hidden;
+    background: #fff8e7;
+    color: #5A4636;
+    font-family: system-ui, -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+    font-weight: 700;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  #stage {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    height: 100dvh;
+    padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  }
+  #toolbar {
+    display: flex;
+    flex-wrap: nowrap;           /* 언제나 한 줄 (화면이 작으니 두 줄로 내려가지 않게) */
+    align-items: center;
+    gap: 8px 14px;
+    min-height: 68px;
+    padding-left: 84px;          /* 집 버튼 자리 */
+    margin-bottom: 10px;
+  }
+  .group { display: flex; align-items: center; gap: 8px; flex: none; }
+  .tool, .swatch, .size {
+    border: 3px solid #EBD9B4;
+    background: #FFFFFF;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: border-color .12s, box-shadow .12s, background .12s, transform .08s;
+  }
+  .tool:active, .swatch:active, .size:active { transform: scale(.94); }
+  .tool {
+    height: 56px;
+    padding: 0 18px;
+    border-radius: 999px;
+    font-size: 18px;
+    white-space: nowrap;
+  }
+  .tool .em { font-size: 24px; vertical-align: -3px; margin-right: 4px; }
+  .swatch {
+    width: 48px;
+    height: 48px;
+    padding: 0;
+    border-radius: 50%;
+    border-color: rgba(90, 70, 54, .15);
+  }
+  .size {
+    width: 52px;
+    height: 52px;
+    padding: 0;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+  }
+  .size i { display: block; border-radius: 50%; background: #5A4636; }
+  .tool[aria-pressed="true"], .size[aria-pressed="true"] {
+    border-color: #ff9a2e;
+    background: #FFF0DD;
+    box-shadow: 0 0 0 3px rgba(255, 154, 46, .25);
+  }
+  .swatch[aria-pressed="true"] { border-color: #FFFFFF; box-shadow: 0 0 0 4px #ff9a2e; transform: scale(1.08); }
+  .tool:focus-visible, .swatch:focus-visible, .size:focus-visible { outline: 3px solid #ff9a2e; outline-offset: 2px; }
+  .tool:disabled { opacity: .4; cursor: not-allowed; }
+  .spacer { flex: 1; }
+  #board {
+    display: block;
+    flex: 1;
+    width: 100%;
+    min-height: 0;
+    border-radius: 20px;
+    background: #FFFFFF;
+    box-shadow: inset 0 0 0 3px #F1E2C2, 0 4px 14px rgba(90, 70, 54, .08);
+    touch-action: none;
+    cursor: crosshair;
+  }
+  /* 가로 화면(탭 A8 가로): 툴바 한 줄에 들어가도록 */
+  @media (orientation: landscape) and (max-height: 820px) {
+    #toolbar { gap: 8px 10px; margin-bottom: 8px; }
+    .group { gap: 5px; }
+    .tool { padding: 0 12px; font-size: 16px; }
+    .tool .em { font-size: 22px; margin-right: 3px; }
+    .swatch { width: 40px; height: 40px; }
+    .size { width: 46px; height: 46px; }
+  }
+  /* 세로 화면·좁은 화면(탭 A8 세로 800px 등): 글자는 숨기고 그림 버튼만, 크기는 화면 폭에 맞춰 한 줄에 다 들어가게.
+     버튼 16개(도구 5·색 8·굵기 3) → 한 칸 --u = (화면 폭 - 집 버튼·여백·간격) / 16 */
+  @media (max-width: 1099px) {
+    :root { --u: clamp(30px, calc((100vw - 210px) / 16), 46px); }
+    #toolbar { gap: 8px; padding-left: 80px; overflow-x: auto; scrollbar-width: none; }
+    #toolbar::-webkit-scrollbar { display: none; }
+    .group { gap: 4px; }
+    .tool .lb { display: none; }
+    .tool { width: calc(var(--u) + 4px); height: calc(var(--u) + 4px); padding: 0; border-radius: 50%; display: grid; place-items: center; flex: none; }
+    .tool .em { font-size: calc(var(--u) * .55); margin: 0; vertical-align: 0; }
+    .swatch { width: calc(var(--u) - 2px); height: calc(var(--u) - 2px); flex: none; }
+    .size { width: calc(var(--u) + 4px); height: calc(var(--u) + 4px); flex: none; }
+    .size i { max-width: calc(var(--u) * .6); max-height: calc(var(--u) * .6); }
+  }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="toolbar">
+    <div class="group" role="group" aria-label="도구">
+      <button class="tool" type="button" data-tool="pen" aria-label="펜" aria-pressed="true"><span class="em">✏️</span><span class="lb">펜</span></button>
+      <button class="tool" type="button" data-tool="eraser" aria-label="지우개" aria-pressed="false"><span class="em">🧽</span><span class="lb">지우개</span></button>
+    </div>
+    <div class="group" id="colors" role="group" aria-label="색깔"></div>
+    <div class="group" id="sizes" role="group" aria-label="굵기"></div>
+    <div class="spacer"></div>
+    <div class="group">
+      <button class="tool" type="button" id="undo" aria-label="되돌리기" disabled><span class="em">↩️</span><span class="lb">되돌리기</span></button>
+      <button class="tool" type="button" id="clear" aria-label="새 종이"><span class="em">📄</span><span class="lb">새 종이</span></button>
+      <button class="tool" type="button" id="save" aria-label="저장"><span class="em">💾</span><span class="lb">저장</span></button>
+    </div>
+  </div>
+  <canvas id="board" aria-label="그림판"></canvas>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  const COLORS = ['#5A4636', '#E2574C', '#F4B98E', '#F2C94C', '#6FB39A', '#5B9BD5', '#9B7BC8', '#F28DB2'];
+  const SIZES = [4, 10, 20];
+  const ERASER_SCALE = 2.5;   // 지우개는 펜보다 넓게
+  const MAX_UNDO = 30;
+
+  const canvas = document.getElementById('board');
+  const ctx = canvas.getContext('2d');
+
+  const state = { tool: 'pen', color: COLORS[0], size: SIZES[1] };
+  const undoStack = [];
+  const undoBtn = document.getElementById('undo');
+  let drawing = null; // { id, x, y }
+
+  // ===== 툴바 만들기 =====
+  const colorsEl = document.getElementById('colors');
+  COLORS.forEach(function (c, i) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'swatch';
+    b.style.background = c;
+    b.dataset.color = c;
+    b.setAttribute('aria-label', '색깔 ' + (i + 1));
+    b.setAttribute('aria-pressed', c === state.color ? 'true' : 'false');
+    colorsEl.appendChild(b);
+  });
+  const sizesEl = document.getElementById('sizes');
+  SIZES.forEach(function (s, i) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'size';
+    b.dataset.size = String(s);
+    b.setAttribute('aria-label', ['가늘게', '보통', '굵게'][i]);
+    b.setAttribute('aria-pressed', s === state.size ? 'true' : 'false');
+    const dot = document.createElement('i');
+    const d = Math.min(22, s + 2);
+    dot.style.width = dot.style.height = d + 'px';
+    b.appendChild(dot);
+    sizesEl.appendChild(b);
+  });
+
+  function press(selector, el) {
+    document.querySelectorAll(selector).forEach(function (b) {
+      b.setAttribute('aria-pressed', b === el ? 'true' : 'false');
+    });
+  }
+  function setTool(tool) {
+    state.tool = tool;
+    press('.tool[data-tool]', document.querySelector('.tool[data-tool="' + tool + '"]'));
+    canvas.style.cursor = tool === 'eraser' ? 'cell' : 'crosshair';
+  }
+
+  document.querySelectorAll('.tool[data-tool]').forEach(function (b) {
+    b.addEventListener('click', function () { setTool(b.dataset.tool); });
+  });
+  colorsEl.addEventListener('click', function (e) {
+    const b = e.target.closest('.swatch');
+    if (!b) return;
+    state.color = b.dataset.color;
+    press('.swatch', b);
+    setTool('pen'); // 색을 고르면 자연스럽게 펜으로
+  });
+  sizesEl.addEventListener('click', function (e) {
+    const b = e.target.closest('.size');
+    if (!b) return;
+    state.size = Number(b.dataset.size);
+    press('.size', b);
+  });
+
+  // ===== 캔버스 크기 (고해상도 + 리사이즈 시 그림 유지) =====
+  // 화면을 돌리면(가로↔세로) 그림판 크기가 바뀐다. 잘리는 부분을 잃지 않도록
+  // 지금까지 본 가장 큰 크기의 '종이(paper)'에 그림 전체를 보관해 두고, 화면엔 그 일부를 보여준다.
+  const paper = document.createElement('canvas');
+  const pctx = paper.getContext('2d');
+  function resize() {
+    const dpr = window.devicePixelRatio || 1;
+    const rect = canvas.getBoundingClientRect();
+    const w = Math.max(1, Math.round(rect.width * dpr));
+    const h = Math.max(1, Math.round(rect.height * dpr));
+    if (canvas.width === w && canvas.height === h) return;
+    const hadContent = canvas.width > 1 && paper.width > 0;
+    // 1) 종이를 새 크기까지 넓히고(내용 유지) 2) 화면에 보이던 부분을 종이에 반영
+    const pw = Math.max(paper.width, w, canvas.width);
+    const ph = Math.max(paper.height, h, canvas.height);
+    if (pw !== paper.width || ph !== paper.height) {
+      const tmp = document.createElement('canvas');
+      tmp.width = paper.width || 1;
+      tmp.height = paper.height || 1;
+      if (paper.width) tmp.getContext('2d').drawImage(paper, 0, 0);
+      paper.width = pw;
+      paper.height = ph;
+      pctx.drawImage(tmp, 0, 0);
+    }
+    if (hadContent) {
+      pctx.clearRect(0, 0, canvas.width, canvas.height);
+      pctx.drawImage(canvas, 0, 0);
+    }
+    canvas.width = w;
+    canvas.height = h;
+    ctx.drawImage(paper, 0, 0); // 늘이지 않고 왼쪽 위 기준으로 그대로
+    // 크기가 다른 되돌리기 기록은 맞지 않으므로 비운다
+    undoStack.length = 0;
+    if (undoBtn) undoBtn.disabled = true;
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  function pos(e) {
+    const rect = canvas.getBoundingClientRect();
+    return {
+      x: (e.clientX - rect.left) * (canvas.width / rect.width),
+      y: (e.clientY - rect.top) * (canvas.height / rect.height),
+    };
+  }
+  function lineWidth() {
+    const dpr = canvas.width / canvas.getBoundingClientRect().width;
+    return state.size * dpr * (state.tool === 'eraser' ? ERASER_SCALE : 1);
+  }
+  function applyStyle() {
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = lineWidth();
+    // 지우개는 투명하게 파낸다 (배경은 CSS의 흰 종이)
+    ctx.globalCompositeOperation = state.tool === 'eraser' ? 'destination-out' : 'source-over';
+    ctx.strokeStyle = state.color;
+    ctx.fillStyle = state.color;
+  }
+
+  // ===== 되돌리기 =====
+  function pushUndo() {
+    undoStack.push(ctx.getImageData(0, 0, canvas.width, canvas.height));
+    if (undoStack.length > MAX_UNDO) undoStack.shift();
+    undoBtn.disabled = false;
+  }
+  undoBtn.addEventListener('click', function () {
+    const img = undoStack.pop();
+    if (img) {
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.putImageData(img, 0, 0);
+    }
+    undoBtn.disabled = undoStack.length === 0;
+  });
+
+  // ===== 그리기 =====
+  canvas.addEventListener('pointerdown', function (e) {
+    if (drawing || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    e.preventDefault();
+    resize();
+    pushUndo();
+    canvas.setPointerCapture(e.pointerId);
+    const p = pos(e);
+    drawing = { id: e.pointerId, x: p.x, y: p.y };
+    applyStyle();
+    // 콕 찍기만 해도 점이 찍히게
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, ctx.lineWidth / 2, 0, Math.PI * 2);
+    ctx.fill();
+  });
+  canvas.addEventListener('pointermove', function (e) {
+    if (!drawing || e.pointerId !== drawing.id) return;
+    const events = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
+    applyStyle();
+    ctx.beginPath();
+    ctx.moveTo(drawing.x, drawing.y);
+    (events.length ? events : [e]).forEach(function (ev) {
+      const p = pos(ev);
+      ctx.lineTo(p.x, p.y);
+      drawing.x = p.x;
+      drawing.y = p.y;
+    });
+    ctx.stroke();
+  });
+  function end(e) {
+    if (drawing && e.pointerId === drawing.id) drawing = null;
+  }
+  canvas.addEventListener('pointerup', end);
+  canvas.addEventListener('pointercancel', end);
+
+  // ===== 모두 지우기 / 저장 =====
+  document.getElementById('clear').addEventListener('click', function () {
+    // 아이가 실수로 눌러도 '되돌리기'로 바로 살릴 수 있어서 묻지 않는다
+    pushUndo();
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    pctx.clearRect(0, 0, paper.width, paper.height);
+  });
+  document.getElementById('save').addEventListener('click', function () {
+    // 투명한 부분(지운 곳)을 흰 종이로 채워서 저장
+    const out = document.createElement('canvas');
+    out.width = canvas.width;
+    out.height = canvas.height;
+    const o = out.getContext('2d');
+    o.fillStyle = '#FFFFFF';
+    o.fillRect(0, 0, out.width, out.height);
+    o.drawImage(canvas, 0, 0);
+    const a = document.createElement('a');
+    a.download = '티노코코-그림-' + new Date().toISOString().slice(0, 10) + '.png';
+    a.href = out.toDataURL('image/png');
+    a.click();
+  });
+
+  // 단축키: Ctrl/Cmd+Z 되돌리기, P 펜, E 지우개
+  document.addEventListener('keydown', function (e) {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+      e.preventDefault();
+      undoBtn.click();
+    } else if (!e.ctrlKey && !e.metaKey && !e.altKey) {
+      if (e.key === 'p' || e.key === 'P') setTool('pen');
+      if (e.key === 'e' || e.key === 'E') setTool('eraser');
+    }
+  });
+})();
+</script>
+<script src="../shared/hangul.js"></script>
+<script>window.TK_FRAME = { demo: false };</script>
+<script src="../shared/frame.js"></script>
+</body>
+</html>
