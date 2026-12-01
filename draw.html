@@ -5,41 +5,53 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>티노코코 그림그리기</title>
 <style>
+  /* 갤럭시탭 A8(1280×800 CSS px, dpr 1.5) 기준: 가로·세로 모두 화면 꽉 채우기 */
   [hidden] { display: none !important; }
   html, body {
     margin: 0;
+    height: 100%;
+    overflow: hidden;           /* 그리는 화면이 스크롤되지 않게 */
     background: #EAF1E6;
     color: #5A4636;
     font-family: "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    -webkit-user-select: none;
   }
   #stage {
-    max-width: 960px;
-    margin: 20px auto;
-    padding: 14px 16px 12px;
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    height: 100dvh;             /* 주소창 높이를 뺀 실제 보이는 높이 */
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 10px 14px 14px;
     box-sizing: border-box;
     background: #FFFBF2;
-    border-radius: 20px;
-    box-shadow: 0 8px 24px rgba(90, 70, 54, 0.10);
   }
   #top {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-    margin-bottom: 10px;
+    margin-bottom: 8px;
   }
   h1 {
-    font-size: 18px;
+    font-size: 20px;
     font-weight: 800;
     letter-spacing: -0.02em;
     margin: 0;
+    white-space: nowrap;
   }
   .link-pill {
-    padding: 6px 12px;
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 18px;
     border-radius: 999px;
-    background: rgba(255, 255, 255, 0.7);
-    box-shadow: 0 1px 3px rgba(90, 70, 54, 0.08);
-    font-size: 14px;
+    background: rgba(255, 255, 255, 0.85);
+    box-shadow: 0 1px 3px rgba(90, 70, 54, 0.10);
+    font-size: 16px;
     font-weight: 700;
     color: inherit;
     text-decoration: none;
@@ -49,13 +61,13 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 8px 14px;
+    gap: 8px 16px;
     margin-bottom: 10px;
   }
   .group {
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: 8px;
   }
   .tool, .swatch, .size {
     border: 2px solid #E8D6B0;
@@ -63,24 +75,28 @@
     color: inherit;
     font: inherit;
     cursor: pointer;
+    touch-action: manipulation;
     transition: border-color 0.12s, box-shadow 0.12s, background 0.12s;
   }
+  /* 손가락으로 누르기 좋은 크기: 최소 48px */
   .tool {
-    padding: 7px 14px;
+    height: 52px;
+    padding: 0 18px;
     border-radius: 999px;
-    font-size: 15px;
+    font-size: 17px;
     font-weight: 700;
+    white-space: nowrap;
   }
   .swatch {
-    width: 30px;
-    height: 30px;
+    width: 44px;
+    height: 44px;
     padding: 0;
     border-radius: 50%;
     border-color: rgba(90, 70, 54, 0.18);
   }
   .size {
-    width: 34px;
-    height: 34px;
+    width: 50px;
+    height: 50px;
     padding: 0;
     border-radius: 50%;
     display: grid;
@@ -99,7 +115,7 @@
   }
   .swatch[aria-pressed="true"] {
     border-color: #FFFFFF;
-    box-shadow: 0 0 0 3px #6FB39A;
+    box-shadow: 0 0 0 4px #6FB39A;
   }
   .tool:focus-visible, .swatch:focus-visible, .size:focus-visible, .link-pill:focus-visible {
     outline: 3px solid #6FB39A;
@@ -112,19 +128,28 @@
   .spacer { flex: 1; }
   #board {
     display: block;
+    flex: 1;                    /* 남은 높이를 전부 그림판으로 */
     width: 100%;
-    height: min(62vh, 560px);
-    min-height: 320px;
+    min-height: 0;
     border-radius: 16px;
     background: #FFFFFF;
     box-shadow: inset 0 0 0 2px #F0E3C6;
-    touch-action: none; /* 그리는 동안 페이지가 스크롤·확대되지 않게 */
+    touch-action: none;         /* 그리는 동안 페이지가 스크롤·확대되지 않게 */
     cursor: crosshair;
   }
-  #hint {
-    margin: 10px 4px 0;
-    font-size: 14px;
-    opacity: 0.85;
+  /* 가로 화면(탭 A8 가로 1280px): 한 줄 툴바가 들어가도록 간격만 살짝 줄인다 */
+  @media (orientation: landscape) and (max-height: 820px) {
+    #top { margin-bottom: 6px; }
+    #toolbar { gap: 8px 12px; margin-bottom: 8px; }
+    .group { gap: 6px; }
+    .tool { padding: 0 14px; }
+  }
+  /* 휴대폰처럼 좁은 화면 */
+  @media (max-width: 600px) {
+    h1 { font-size: 17px; }
+    .tool { height: 44px; padding: 0 12px; font-size: 15px; }
+    .swatch { width: 34px; height: 34px; }
+    .size { width: 40px; height: 40px; }
   }
 </style>
 </head>
@@ -145,13 +170,12 @@
     <div class="spacer"></div>
     <div class="group">
       <button class="tool" type="button" id="undo" disabled>↩️ 되돌리기</button>
-      <button class="tool" type="button" id="clear">🗑️ 모두 지우기</button>
+      <button class="tool" type="button" id="clear">🗑️ 새 종이</button>
       <button class="tool" type="button" id="save">💾 저장</button>
     </div>
   </div>
 
   <canvas id="board" aria-label="그림판"></canvas>
-  <p id="hint">손가락이나 마우스로 그려 보세요. 지우개로 문지르면 지워져요.</p>
 </div>
 
 <script>
@@ -168,6 +192,7 @@
 
   const state = { tool: 'pen', color: COLORS[0], size: SIZES[1] };
   const undoStack = [];
+  const undoBtn = document.getElementById('undo');
   let drawing = null; // { id, x, y }
 
   // ===== 툴바 만들기 =====
@@ -226,22 +251,39 @@
   });
 
   // ===== 캔버스 크기 (고해상도 + 리사이즈 시 그림 유지) =====
+  // 화면을 돌리면(가로↔세로) 그림판 크기가 바뀐다. 잘리는 부분을 잃지 않도록
+  // 지금까지 본 가장 큰 크기의 '종이(paper)'에 그림 전체를 보관해 두고, 화면엔 그 일부를 보여준다.
+  const paper = document.createElement('canvas');
+  const pctx = paper.getContext('2d');
   function resize() {
     const dpr = window.devicePixelRatio || 1;
     const rect = canvas.getBoundingClientRect();
     const w = Math.max(1, Math.round(rect.width * dpr));
     const h = Math.max(1, Math.round(rect.height * dpr));
     if (canvas.width === w && canvas.height === h) return;
-    let old = null;
-    if (canvas.width && canvas.height) {
-      old = document.createElement('canvas');
-      old.width = canvas.width;
-      old.height = canvas.height;
-      old.getContext('2d').drawImage(canvas, 0, 0);
+    const hadContent = canvas.width > 1 && paper.width > 0;
+    // 1) 종이를 새 크기까지 넓히고(내용 유지) 2) 화면에 보이던 부분을 종이에 반영
+    const pw = Math.max(paper.width, w, canvas.width);
+    const ph = Math.max(paper.height, h, canvas.height);
+    if (pw !== paper.width || ph !== paper.height) {
+      const tmp = document.createElement('canvas');
+      tmp.width = paper.width || 1;
+      tmp.height = paper.height || 1;
+      if (paper.width) tmp.getContext('2d').drawImage(paper, 0, 0);
+      paper.width = pw;
+      paper.height = ph;
+      pctx.drawImage(tmp, 0, 0);
+    }
+    if (hadContent) {
+      pctx.clearRect(0, 0, canvas.width, canvas.height);
+      pctx.drawImage(canvas, 0, 0);
     }
     canvas.width = w;
     canvas.height = h;
-    if (old) ctx.drawImage(old, 0, 0); // 크기가 바뀌어도 늘이지 않고 그대로 둔다
+    ctx.drawImage(paper, 0, 0); // 늘이지 않고 왼쪽 위 기준으로 그대로
+    // 크기가 다른 되돌리기 기록은 맞지 않으므로 비운다
+    undoStack.length = 0;
+    if (undoBtn) undoBtn.disabled = true;
   }
   window.addEventListener('resize', resize);
   resize();
@@ -268,7 +310,6 @@
   }
 
   // ===== 되돌리기 =====
-  const undoBtn = document.getElementById('undo');
   function pushUndo() {
     undoStack.push(ctx.getImageData(0, 0, canvas.width, canvas.height));
     if (undoStack.length > MAX_UNDO) undoStack.shift();
@@ -321,10 +362,11 @@
 
   // ===== 모두 지우기 / 저장 =====
   document.getElementById('clear').addEventListener('click', function () {
-    if (!confirm('그림을 모두 지울까요?')) return;
+    if (!confirm('그림을 모두 지우고 새 종이로 할까요?')) return;
     pushUndo();
     ctx.globalCompositeOperation = 'source-over';
     ctx.clearRect(0, 0, canvas.width, canvas.height);
+    pctx.clearRect(0, 0, paper.width, paper.height);
   });
   document.getElementById('save').addEventListener('click', function () {
     // 투명한 부분(지운 곳)을 흰 종이로 채워서 저장
