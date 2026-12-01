@@ -147,18 +147,24 @@
 (function () {
   'use strict';
 
+  // 그림은 픽셀이 아니라 '선 목록'으로 기억한다 (좌표는 CSS px).
+  //  - 지우개: 닿은 선을 목록에서 통째로 뺀다 (안드로이드·삼성 노트의 기본 지우개처럼)
+  //  - 화면을 돌려도 목록을 다시 그리면 되니 그림·되돌리기가 그대로 남는다
   const COLORS = ['#5A4636', '#E2574C', '#F4B98E', '#F2C94C', '#6FB39A', '#5B9BD5', '#9B7BC8', '#F28DB2'];
   const SIZES = [4, 10, 20];
-  const ERASER_SCALE = 2.5;   // 지우개는 펜보다 넓게
-  const MAX_UNDO = 30;
+  const ERASER_SCALE = 2.5;   // 지우개가 닿는 폭 = 굵기 × 2.5
+  const MIN_ERASER = 14;      // 가는 굵기여도 이만큼은 닿게
+  const MAX_UNDO = 100;
 
   const canvas = document.getElementById('board');
   const ctx = canvas.getContext('2d');
+  const undoBtn = document.getElementById('undo');
 
   const state = { tool: 'pen', color: COLORS[0], size: SIZES[1] };
-  const undoStack = [];
-  const undoBtn = document.getElementById('undo');
-  let drawing = null; // { id, x, y }
+  let strokes = [];           // { color, w, pts:[x,y,x,y...], box }
+  const undoStack = [];       // { t:'add', s } | { t:'del', list:[{s,i}] } | { t:'clear', prev }
+  let cur = null;             // 지금 그리는 손가락: 펜 { id, s } 또는 지우개 { id, x, y, list }
+  let dpr = 1;
 
   // ===== 툴바 만들기 =====
   const colorsEl = document.getElementById('colors');
@@ -197,7 +203,6 @@
     press('.tool[data-tool]', document.querySelector('.tool[data-tool="' + tool + '"]'));
     canvas.style.cursor = tool === 'eraser' ? 'cell' : 'crosshair';
   }
-
   document.querySelectorAll('.tool[data-tool]').forEach(function (b) {
     b.addEventListener('click', function () { setTool(b.dataset.tool); });
   });
@@ -215,126 +220,199 @@
     press('.size', b);
   });
 
-  // ===== 캔버스 크기 (고해상도 + 리사이즈 시 그림 유지) =====
-  // 화면을 돌리면(가로↔세로) 그림판 크기가 바뀐다. 잘리는 부분을 잃지 않도록
-  // 지금까지 본 가장 큰 크기의 '종이(paper)'에 그림 전체를 보관해 두고, 화면엔 그 일부를 보여준다.
-  const paper = document.createElement('canvas');
-  const pctx = paper.getContext('2d');
+  // ===== 그리기 =====
+  function strokeStyle(c, s) {
+    c.globalCompositeOperation = 'source-over';
+    c.lineCap = 'round';
+    c.lineJoin = 'round';
+    c.lineWidth = s.w;
+    c.strokeStyle = s.color;
+    c.fillStyle = s.color;
+  }
+  function drawStroke(c, s) {
+    const p = s.pts;
+    strokeStyle(c, s);
+    c.beginPath();
+    if (p.length === 2) {
+      c.arc(p[0], p[1], s.w / 2, 0, Math.PI * 2);
+      c.fill();
+      return;
+    }
+    c.moveTo(p[0], p[1]);
+    for (let i = 2; i < p.length; i += 2) c.lineTo(p[i], p[i + 1]);
+    c.stroke();
+  }
+  function redraw() {
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    for (let i = 0; i < strokes.length; i++) drawStroke(ctx, strokes[i]);
+  }
+  function boxOf(s) {
+    const p = s.pts, r = s.w / 2;
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (let i = 0; i < p.length; i += 2) {
+      if (p[i] < x0) x0 = p[i];
+      if (p[i] > x1) x1 = p[i];
+      if (p[i + 1] < y0) y0 = p[i + 1];
+      if (p[i + 1] > y1) y1 = p[i + 1];
+    }
+    return { x0: x0 - r, y0: y0 - r, x1: x1 + r, y1: y1 + r };
+  }
+
+  // 캔버스 크기 (고해상도). 화면을 돌리면 선 목록을 그대로 다시 그린다.
   function resize() {
-    const dpr = window.devicePixelRatio || 1;
+    dpr = window.devicePixelRatio || 1;
     const rect = canvas.getBoundingClientRect();
     const w = Math.max(1, Math.round(rect.width * dpr));
     const h = Math.max(1, Math.round(rect.height * dpr));
     if (canvas.width === w && canvas.height === h) return;
-    const hadContent = canvas.width > 1 && paper.width > 0;
-    // 1) 종이를 새 크기까지 넓히고(내용 유지) 2) 화면에 보이던 부분을 종이에 반영
-    const pw = Math.max(paper.width, w, canvas.width);
-    const ph = Math.max(paper.height, h, canvas.height);
-    if (pw !== paper.width || ph !== paper.height) {
-      const tmp = document.createElement('canvas');
-      tmp.width = paper.width || 1;
-      tmp.height = paper.height || 1;
-      if (paper.width) tmp.getContext('2d').drawImage(paper, 0, 0);
-      paper.width = pw;
-      paper.height = ph;
-      pctx.drawImage(tmp, 0, 0);
-    }
-    if (hadContent) {
-      pctx.clearRect(0, 0, canvas.width, canvas.height);
-      pctx.drawImage(canvas, 0, 0);
-    }
     canvas.width = w;
     canvas.height = h;
-    ctx.drawImage(paper, 0, 0); // 늘이지 않고 왼쪽 위 기준으로 그대로
-    // 크기가 다른 되돌리기 기록은 맞지 않으므로 비운다
-    undoStack.length = 0;
-    if (undoBtn) undoBtn.disabled = true;
+    redraw();
   }
   window.addEventListener('resize', resize);
   resize();
 
   function pos(e) {
     const rect = canvas.getBoundingClientRect();
-    return {
-      x: (e.clientX - rect.left) * (canvas.width / rect.width),
-      y: (e.clientY - rect.top) * (canvas.height / rect.height),
-    };
+    return { x: e.clientX - rect.left, y: e.clientY - rect.top };
   }
-  function lineWidth() {
-    const dpr = canvas.width / canvas.getBoundingClientRect().width;
-    return state.size * dpr * (state.tool === 'eraser' ? ERASER_SCALE : 1);
+
+  // ===== 지우개: 지우개가 지나간 길(선분)과 닿는 선 찾기 =====
+  function distPtSeg(px, py, ax, ay, bx, by) {
+    const dx = bx - ax, dy = by - ay;
+    const len = dx * dx + dy * dy;
+    let t = len ? ((px - ax) * dx + (py - ay) * dy) / len : 0;
+    t = t < 0 ? 0 : t > 1 ? 1 : t;
+    const qx = ax + t * dx - px, qy = ay + t * dy - py;
+    return Math.sqrt(qx * qx + qy * qy);
   }
-  function applyStyle() {
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-    ctx.lineWidth = lineWidth();
-    // 지우개는 투명하게 파낸다 (배경은 CSS의 흰 종이)
-    ctx.globalCompositeOperation = state.tool === 'eraser' ? 'destination-out' : 'source-over';
-    ctx.strokeStyle = state.color;
-    ctx.fillStyle = state.color;
+  function segsCross(ax, ay, bx, by, cx, cy, dx, dy) {
+    const d1 = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax);
+    const d2 = (bx - ax) * (dy - ay) - (by - ay) * (dx - ax);
+    const d3 = (dx - cx) * (ay - cy) - (dy - cy) * (ax - cx);
+    const d4 = (dx - cx) * (by - cy) - (dy - cy) * (bx - cx);
+    return ((d1 > 0) !== (d2 > 0)) && ((d3 > 0) !== (d4 > 0));
+  }
+  function distSegSeg(ax, ay, bx, by, cx, cy, dx, dy) {
+    if (segsCross(ax, ay, bx, by, cx, cy, dx, dy)) return 0;
+    return Math.min(distPtSeg(ax, ay, cx, cy, dx, dy), distPtSeg(bx, by, cx, cy, dx, dy),
+                    distPtSeg(cx, cy, ax, ay, bx, by), distPtSeg(dx, dy, ax, ay, bx, by));
+  }
+  function touches(s, ax, ay, bx, by, r) {
+    const reach = r + s.w / 2, b = s.box;
+    if (Math.max(ax, bx) + r < b.x0 || Math.min(ax, bx) - r > b.x1 ||
+        Math.max(ay, by) + r < b.y0 || Math.min(ay, by) - r > b.y1) return false;
+    const p = s.pts;
+    if (p.length === 2) return distPtSeg(p[0], p[1], ax, ay, bx, by) <= reach;
+    for (let i = 2; i < p.length; i += 2) {
+      if (distSegSeg(ax, ay, bx, by, p[i - 2], p[i - 1], p[i], p[i + 1]) <= reach) return true;
+    }
+    return false;
+  }
+  function eraseAlong(ax, ay, bx, by) {
+    const r = Math.max(MIN_ERASER, state.size * ERASER_SCALE) / 2;
+    let hit = false;
+    for (let i = strokes.length - 1; i >= 0; i--) {
+      const s = strokes[i];
+      if (touches(s, ax, ay, bx, by, r)) {
+        strokes.splice(i, 1);
+        cur.list.push({ s: s, i: i });
+        hit = true;
+      }
+    }
+    if (hit) redraw();
   }
 
   // ===== 되돌리기 =====
-  function pushUndo() {
-    undoStack.push(ctx.getImageData(0, 0, canvas.width, canvas.height));
+  function pushUndo(a) {
+    undoStack.push(a);
     if (undoStack.length > MAX_UNDO) undoStack.shift();
     undoBtn.disabled = false;
   }
   undoBtn.addEventListener('click', function () {
-    const img = undoStack.pop();
-    if (img) {
-      ctx.globalCompositeOperation = 'source-over';
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      ctx.putImageData(img, 0, 0);
+    const a = undoStack.pop();
+    if (a) {
+      if (a.t === 'add') {
+        const i = strokes.lastIndexOf(a.s);
+        if (i >= 0) strokes.splice(i, 1);
+      } else if (a.t === 'del') {
+        for (let k = a.list.length - 1; k >= 0; k--) strokes.splice(a.list[k].i, 0, a.list[k].s);
+      } else if (a.t === 'clear') {
+        strokes = a.prev;
+      }
+      redraw();
     }
     undoBtn.disabled = undoStack.length === 0;
   });
 
-  // ===== 그리기 =====
+  // ===== 손가락·마우스 =====
   canvas.addEventListener('pointerdown', function (e) {
-    if (drawing || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    if (cur || (e.pointerType === 'mouse' && e.button !== 0)) return;
     e.preventDefault();
     resize();
-    pushUndo();
     canvas.setPointerCapture(e.pointerId);
     const p = pos(e);
-    drawing = { id: e.pointerId, x: p.x, y: p.y };
-    applyStyle();
-    // 콕 찍기만 해도 점이 찍히게
-    ctx.beginPath();
-    ctx.arc(p.x, p.y, ctx.lineWidth / 2, 0, Math.PI * 2);
-    ctx.fill();
+    if (state.tool === 'eraser') {
+      cur = { id: e.pointerId, x: p.x, y: p.y, list: [] };
+      eraseAlong(p.x, p.y, p.x, p.y);
+      return;
+    }
+    const s = { color: state.color, w: state.size, pts: [p.x, p.y], box: null };
+    cur = { id: e.pointerId, s: s };
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    drawStroke(ctx, s); // 콕 찍기만 해도 점이 찍히게
   });
   canvas.addEventListener('pointermove', function (e) {
-    if (!drawing || e.pointerId !== drawing.id) return;
-    const events = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
-    applyStyle();
+    if (!cur || e.pointerId !== cur.id) return;
+    const evs = (e.getCoalescedEvents && e.getCoalescedEvents().length) ? e.getCoalescedEvents() : [e];
+    if (cur.list) {
+      evs.forEach(function (ev) {
+        const p = pos(ev);
+        eraseAlong(cur.x, cur.y, p.x, p.y);
+        cur.x = p.x;
+        cur.y = p.y;
+      });
+      return;
+    }
+    const s = cur.s, pts = s.pts;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    strokeStyle(ctx, s);
     ctx.beginPath();
-    ctx.moveTo(drawing.x, drawing.y);
-    (events.length ? events : [e]).forEach(function (ev) {
+    ctx.moveTo(pts[pts.length - 2], pts[pts.length - 1]);
+    evs.forEach(function (ev) {
       const p = pos(ev);
       ctx.lineTo(p.x, p.y);
-      drawing.x = p.x;
-      drawing.y = p.y;
+      pts.push(p.x, p.y);
     });
     ctx.stroke();
   });
   function end(e) {
-    if (drawing && e.pointerId === drawing.id) drawing = null;
+    if (!cur || e.pointerId !== cur.id) return;
+    if (cur.list) {
+      if (cur.list.length) pushUndo({ t: 'del', list: cur.list });
+    } else {
+      cur.s.box = boxOf(cur.s);
+      strokes.push(cur.s);
+      pushUndo({ t: 'add', s: cur.s });
+    }
+    cur = null;
   }
   canvas.addEventListener('pointerup', end);
   canvas.addEventListener('pointercancel', end);
 
-  // ===== 모두 지우기 / 저장 =====
+  // ===== 새 종이 / 저장 =====
   document.getElementById('clear').addEventListener('click', function () {
     // 아이가 실수로 눌러도 '되돌리기'로 바로 살릴 수 있어서 묻지 않는다
-    pushUndo();
-    ctx.globalCompositeOperation = 'source-over';
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    pctx.clearRect(0, 0, paper.width, paper.height);
+    if (!strokes.length) return;
+    pushUndo({ t: 'clear', prev: strokes });
+    strokes = [];
+    redraw();
   });
   document.getElementById('save').addEventListener('click', function () {
-    // 투명한 부분(지운 곳)을 흰 종이로 채워서 저장
+    // 투명한 바탕을 흰 종이로 채워서 저장
     const out = document.createElement('canvas');
     out.width = canvas.width;
     out.height = canvas.height;
@@ -358,6 +436,9 @@
       if (e.key === 'e' || e.key === 'E') setTool('eraser');
     }
   });
+
+  // 테스트용 (화면에는 영향 없음)
+  window.__draw = { strokes: function () { return strokes.length; }, state: state };
 })();
 </script>
 <script src="../shared/hangul.js"></script>
