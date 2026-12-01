@@ -1,7 +1,7 @@
 // 티노코코 놀이터 오프라인 저장 (사이트 맨 위에 하나). 한 번 열면 인터넷 없이도 모든 게임이 열린다.
 // 저장된 것을 먼저 보여주고, 인터넷이 되면 뒤에서 새 파일로 바꿔 둔다 (다음에 열 때 반영).
 // VERSION 과 목록은 common/build_games.py 가 만든다.
-const VERSION = 'playground-5198dfd10b';
+const VERSION = 'playground-4d826a6f8e';
 const PRECACHE = [
  "./",
  "./index.html",
@@ -244,7 +244,10 @@ const PRECACHE = [
  "./rainbow-bubbles/icons/icon-192.png",
  "./peekaboo/",
  "./peekaboo/index.html",
- "./peekaboo/icons/icon-192.png"
+ "./peekaboo/icons/icon-192.png",
+ "./draw/",
+ "./draw/index.html",
+ "./draw/icons/icon-192.png"
 ];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(PRECACHE)).then(() => self.skipWaiting()));
