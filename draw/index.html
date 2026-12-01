@@ -37,14 +37,14 @@
   }
   #toolbar {
     display: flex;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;           /* 언제나 한 줄 (화면이 작으니 두 줄로 내려가지 않게) */
     align-items: center;
     gap: 8px 14px;
     min-height: 68px;
     padding-left: 84px;          /* 집 버튼 자리 */
     margin-bottom: 10px;
   }
-  .group { display: flex; align-items: center; gap: 8px; }
+  .group { display: flex; align-items: center; gap: 8px; flex: none; }
   .tool, .swatch, .size {
     border: 3px solid #EBD9B4;
     background: #FFFFFF;
@@ -108,13 +108,19 @@
     .swatch { width: 40px; height: 40px; }
     .size { width: 46px; height: 46px; }
   }
-  /* 휴대폰처럼 좁은 화면 */
-  @media (max-width: 600px) {
-    #toolbar { padding-left: 80px; }
-    .tool { height: 46px; padding: 0 12px; font-size: 15px; }
-    .tool .em { font-size: 20px; }
-    .swatch { width: 36px; height: 36px; }
-    .size { width: 42px; height: 42px; }
+  /* 세로 화면·좁은 화면(탭 A8 세로 800px 등): 글자는 숨기고 그림 버튼만, 크기는 화면 폭에 맞춰 한 줄에 다 들어가게.
+     버튼 16개(도구 5·색 8·굵기 3) → 한 칸 --u = (화면 폭 - 집 버튼·여백·간격) / 16 */
+  @media (max-width: 1099px) {
+    :root { --u: clamp(30px, calc((100vw - 210px) / 16), 46px); }
+    #toolbar { gap: 8px; padding-left: 80px; overflow-x: auto; scrollbar-width: none; }
+    #toolbar::-webkit-scrollbar { display: none; }
+    .group { gap: 4px; }
+    .tool .lb { display: none; }
+    .tool { width: calc(var(--u) + 4px); height: calc(var(--u) + 4px); padding: 0; border-radius: 50%; display: grid; place-items: center; flex: none; }
+    .tool .em { font-size: calc(var(--u) * .55); margin: 0; vertical-align: 0; }
+    .swatch { width: calc(var(--u) - 2px); height: calc(var(--u) - 2px); flex: none; }
+    .size { width: calc(var(--u) + 4px); height: calc(var(--u) + 4px); flex: none; }
+    .size i { max-width: calc(var(--u) * .6); max-height: calc(var(--u) * .6); }
   }
 </style>
 </head>
@@ -122,16 +128,16 @@
 <div id="stage">
   <div id="toolbar">
     <div class="group" role="group" aria-label="도구">
-      <button class="tool" type="button" data-tool="pen" aria-pressed="true"><span class="em">✏️</span>펜</button>
-      <button class="tool" type="button" data-tool="eraser" aria-pressed="false"><span class="em">🧽</span>지우개</button>
+      <button class="tool" type="button" data-tool="pen" aria-label="펜" aria-pressed="true"><span class="em">✏️</span><span class="lb">펜</span></button>
+      <button class="tool" type="button" data-tool="eraser" aria-label="지우개" aria-pressed="false"><span class="em">🧽</span><span class="lb">지우개</span></button>
     </div>
     <div class="group" id="colors" role="group" aria-label="색깔"></div>
     <div class="group" id="sizes" role="group" aria-label="굵기"></div>
     <div class="spacer"></div>
     <div class="group">
-      <button class="tool" type="button" id="undo" disabled><span class="em">↩️</span>되돌리기</button>
-      <button class="tool" type="button" id="clear"><span class="em">📄</span>새 종이</button>
-      <button class="tool" type="button" id="save"><span class="em">💾</span>저장</button>
+      <button class="tool" type="button" id="undo" aria-label="되돌리기" disabled><span class="em">↩️</span><span class="lb">되돌리기</span></button>
+      <button class="tool" type="button" id="clear" aria-label="새 종이"><span class="em">📄</span><span class="lb">새 종이</span></button>
+      <button class="tool" type="button" id="save" aria-label="저장"><span class="em">💾</span><span class="lb">저장</span></button>
     </div>
   </div>
   <canvas id="board" aria-label="그림판"></canvas>

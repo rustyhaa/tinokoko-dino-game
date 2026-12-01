@@ -31,7 +31,7 @@ GAMES = {   # 엔진(tk.js)으로 만든 게임
     'run':    ('티노코코 글자 달리기', '#bfe6fb'),
     'book':   ('티노코코 공룡·고래 그림책', '#cdeccf'),
 }
-STANDALONE = ['rainbow-bubbles', 'peekaboo']
+STANDALONE = ['rainbow-bubbles', 'peekaboo', 'draw']   # draw: 그림그리기 (엔진 없이 혼자 도는 그림판)
 THREE_D = []   # three.js 3D 판 — 2026-11-08 느려서 폐기 (기록: docs/three-review/)
 
 HTML = """<!doctype html>
