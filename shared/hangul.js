@@ -121,7 +121,7 @@ H.FRIEND_NAME = { crab: '게', fish: '물고기', starfish: '불가사리', jell
 
 // ---------- 그림 (밑변 가운데가 원점, 키 h) ----------
 const IMG = {};
-['tino_jump_v2', 'coco_laugh_v2'].forEach(n => { const im = new Image(); im.src = SHARED + 'assets/' + n + '.webp'; IMG[n] = im; });
+['tino_stand_v2', 'coco_stand_v2'].forEach(n => { const im = new Image(); im.src = SHARED + 'assets/' + n + '.webp'; IMG[n] = im; });
 function sprite(ctx, n, h) { const im = IMG[n]; if (!im.complete || !im.naturalWidth) return; const w = h * im.naturalWidth / im.naturalHeight; ctx.drawImage(im, -w / 2, -h, w, h); }
 const PICS = {};
 const P = (names, fn) => names.split(' ').forEach(n => PICS[n] = fn);
@@ -175,8 +175,8 @@ H.drawPic = (ctx, w, h) => {
   const star = (x, y, r, c, rot = 0) => { ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r * .45 : r; ctx.lineTo(Math.cos(a) * q, Math.sin(a) * q); } ctx.closePath(); fill(c); ctx.restore(); };
   ctx.save(); f({ ctx, s, h, T, w, ell, fill, eyes, smile, star }); ctx.restore();
 };
-P('티노', ({ ctx, h }) => sprite(ctx, 'tino_jump_v2', h));
-P('코코', ({ ctx, h }) => sprite(ctx, 'coco_laugh_v2', h));
+P('티노', ({ ctx, h }) => sprite(ctx, 'tino_stand_v2', h));
+P('코코', ({ ctx, h }) => sprite(ctx, 'coco_stand_v2', h));
 P('엄마 아빠', o => { const { ctx, s, ell, fill, eyes, smile } = o, mom = o.w === '엄마';
   ell(0, -s * .45, s * .75, s * .45); fill(mom ? '#ff9fb8' : '#7fb8ff');                 // 옷
   if (mom) { ell(0, -s * 1.3, s * .72, s * .72); fill('#5a3d2b'); }                       // 긴 머리

@@ -293,7 +293,7 @@
   const OBSTACLE_INSET = { x: 0.25, puddleTop: 0.5, rockTop: 0.25 };
   const DROP_COUNT = 10;       // 물웅덩이를 밟을 때 튀는 물방울 수
   const DROP_GRAVITY = 900;    // 물방울·먼지가 떨어지는 중력 (점프 중력과 별개, 천천히 보이게)
-  const SPLASH_SECONDS = 0.35; // 물웅덩이를 밟은 뒤 웃음 포즈 유지 시간
+  const SPLASH_SECONDS = 0.35; // 물웅덩이를 밟은 뒤 놀람 포즈 유지 시간
 
   // 속도감 연출
   const STEP_SLOW = 0.16;      // 시작 속도에서 run/walk 포즈 교체 주기(초)
@@ -317,18 +317,19 @@
   const CHARACTERS = {
     tino: {
       name: '티노',
+      // 걷기(walkright) 그림은 같은 높이로 맞추면 머리가 run보다 약 10% 작아 보여서 표시만 키운다 (쌍둥이 같음)
+      walkScale: 1.1,
       sprites: {
-        run: 'assets/tino_run_flip.png', walk: 'assets/tino_walk_flip.png',
-        jump: 'assets/tino_jump_v2.png', laugh: 'assets/tino_laugh_v2.png',
+        run: 'assets/tino_run_flip.png', walk: 'shared/assets/tino_walkright_v2.webp',
+        jump: 'assets/tino_jump_v2.png', oops: 'shared/assets/tino_oops_v2.webp', surprise: 'shared/assets/tino_surprise_v2.webp',
       },
     },
     coco: {
       name: '코코',
-      // walk 원본은 같은 높이로 맞추면 머리가 run보다 작게 보여서(머리 폭 233 vs 264px) 표시만 키운다
-      walkScale: 1.12,
+      walkScale: 1.1,
       sprites: {
-        run: 'assets/coco_run_flip.png', walk: 'assets/coco_walk_flip.png',
-        jump: 'assets/coco_jump_v2.png', laugh: 'assets/coco_laugh_v2.png',
+        run: 'assets/coco_run_flip.png', walk: 'shared/assets/coco_walkright_v2.webp',
+        jump: 'assets/coco_jump_v2.png', oops: 'shared/assets/coco_oops_v2.webp', surprise: 'shared/assets/coco_surprise_v2.webp',
       },
     },
   };
@@ -411,7 +412,7 @@
   let drops = [];              // 물방울 파티클 { x, y, vx, vy, life }
   let dust = [];               // 발밑 먼지 파티클 { x, y, vx, vy, r, life, max }
   let speedLines = [];         // 고속 구간 스피드 라인 { x, y, len, life }
-  let splashLeft = 0;          // 웃음 포즈(물웅덩이를 밟은 뒤) 남은 시간
+  let splashLeft = 0;          // 놀람 포즈(물웅덩이를 밟은 뒤) 남은 시간
   let jumpBuffer = 0;          // 공중에서 누른 점프 입력이 남은 시간
   let lift = 0;                // 땅에서 떠 있는 높이
   let vy = 0;                  // 수직 속도
@@ -765,7 +766,7 @@
     nextGap = GAP_MIN_SEC + Math.random() * GAP_RANDOM_SEC;
   }
 
-  // 물웅덩이를 지상에서 밟았을 때: 첨벙 소리, 물방울, 잠깐 웃음 포즈 (게임은 계속)
+  // 물웅덩이를 지상에서 밟았을 때: 첨벙 소리, 물방울, 잠깐 놀람 포즈 (게임은 계속)
   function splash(o) {
     o.splashed = true;
     splashLeft = SPLASH_SECONDS;
@@ -1184,12 +1185,13 @@
     }
   }
 
-  // 자세: 부딪힘 = 웃음, 땅에서 물웅덩이를 밟은 직후 = 웃음, 공중 = 점프,
+  // 자세: 부딪힘 = 아차(oops), 땅에서 물웅덩이를 밟은 직후 = 놀람(surprise), 공중 = 점프,
   // 땅 = run/walk 포즈를 번갈아 (다리가 움직이는 것처럼). 한 명만 그린다.
   function drawTeam() {
     const who = activeChar();
     let pose = stepFrame === 1 ? 'walk' : 'run';
-    if (state === 'crashed' || (grounded && splashLeft > 0)) pose = 'laugh';
+    if (state === 'crashed') pose = 'oops';
+    else if (grounded && splashLeft > 0) pose = 'surprise';
     else if (!grounded) pose = 'jump';
     const step = pose === 'walk' ? STEP_LIFT : 0;
     const size = pose === 'walk' ? (CHARACTERS[who].walkScale || 1) : 1;
