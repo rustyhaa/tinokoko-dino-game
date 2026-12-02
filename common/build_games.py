@@ -127,7 +127,9 @@ ICON_ART = {
     'book':  ('bg_sea', .5, [('pics/혹등고래', .66, .55, .3), ('pics/티라노사우루스', .34, .94, .52)]),
     'boat':  ('bg_sea', .55, [('pics/o_boat_sail', .5, .58, .42), ('pics/o_boat_hull', .5, .8, .26), ('pics/돌고래', .82, .97, .2)]),
     'steps': ('bg_steps', .3, [('pics/브라키오사우루스', .5, .95, .7)]),
-    'run':   ('bg_pk_beach', .5, [('assets/tino_jumpwave_v2', .31, .95, .5), ('assets/coco_jumpwave_v2', .71, .95, .5)]),
+    'run':   ('bg_pk_beach', .5, [('pics/o_balloon_r', .5, .42, .3), ('assets/tino_jumpwave_v2', .27, .97, .48), ('assets/coco_jumpwave_v2', .74, .97, .48)]),
+    # 예전 동시점프 러너(맨 위 index.html): 글자 달리기와 헷갈리지 않게 모랫길 + 옆으로 달리는 티노 + 돌멩이 → shared/icons/runner-192.png
+    'runner': ('bg_steps', .35, [('pics/o_rock', .2, .93, .2), ('assets/tino_run_v2', .62, .95, .6)]),
     'band':  ('bg_band', .5, [('assets/coco_dance_v2', .5, .95, .62)]),
     'stars': ('bg_stars', .7, [('pics/별', .5, .62, .42)]),
     'shapes': ('bg_shapes', .5, [('pics/사과', .32, .72, .36), ('pics/바나나', .7, .74, .34)]),
@@ -311,6 +313,8 @@ def build():
         if not fresh(src, out) or os.path.getmtime(__file__) > os.path.getmtime(out):
             im = Image.open(src).convert('RGBA')
             im.resize((round(im.width * LIB_H / im.height), LIB_H), Image.LANCZOS).save(out, 'WEBP', quality=88, method=6)
+    os.makedirs(os.path.join(ROOT, 'shared', 'icons'), exist_ok=True)
+    art_icon('runner', 192).save(os.path.join(ROOT, 'shared', 'icons', 'runner-192.png'))   # 놀이터 카드용 (예전 러너)
     for n in (180, 192, 512):
         os.makedirs(os.path.join(ROOT, 'shared', 'icons'), exist_ok=True)
         playground_icon(n).save(os.path.join(ROOT, 'shared', 'icons', 'icon-%d.png' % n))
@@ -336,6 +340,7 @@ def build():
     write(os.path.join(ROOT, 'games', 'manifest.webmanifest'), json.dumps(man, ensure_ascii=False, indent=2) + '\n')
     # 사이트 맨 위 sw.js: 놀이터에 필요한 파일 전부
     files = ['index.html', 'games/', 'games/index.html', 'games/manifest.webmanifest', 'shared/tk.js', 'shared/frame.js', 'shared/hangul.js', 'shared/music.js']
+    files += ['shared/fonts/Pretendard-Medium.woff2', 'shared/fonts/Pretendard-ExtraBold.woff2']   # 놀이터·그림그리기 글씨
     vdir = os.path.join(ROOT, 'shared', 'voice')   # 번들 음성(문장·징글 포함)도 오프라인 저장에 포함
     if os.path.isdir(vdir):
         files += ['shared/voice/manifest.json']
@@ -343,7 +348,7 @@ def build():
             for f in sorted(fn):
                 if f.endswith('.mp3'): files.append(os.path.relpath(os.path.join(dp, f), ROOT).replace(os.sep, '/'))
     files += sorted('assets/' + f for f in os.listdir(os.path.join(ROOT, 'assets')) if f.endswith('.png'))   # 러너 그림
-    files += pics + ['shared/assets/%s.webp' % s for s in SPRITES + LIB_SPRITES] + ['shared/icons/icon-%d.png' % n for n in (180, 192, 512)]
+    files += pics + ['shared/assets/%s.webp' % s for s in SPRITES + LIB_SPRITES] + ['shared/icons/icon-%d.png' % n for n in (180, 192, 512)] + ['shared/icons/runner-192.png']
     for name in THREE_D:
         files += [name + '/', name + '/index.html', name + '/game.js']
     vend = os.path.join(ROOT, 'shared', 'vendor', 'three')
