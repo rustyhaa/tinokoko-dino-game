@@ -79,9 +79,9 @@ function resize() {
   layout();
 }
 
-// ---------- 스프라이트 (원본 PNG 수정 없이 화면에서만 크기 조절) ----------
+// ---------- 스프라이트 (디자인 에셋 라이브러리 승인 포즈, shared/assets/ 높이 512) ----------
 const SPR = {};
-['tino_run_v2', 'tino_jump_v2', 'coco_run_v2', 'coco_jump_v2', 'coco_laugh_v2'].forEach(n => {
+['run', 'jump', 'peek', 'cheer'].flatMap(p => ['tino_' + p + '_v2', 'coco_' + p + '_v2']).forEach(n => {
   const im = new Image(); im.src = '../shared/assets/' + n + '.webp'; SPR[n] = im;
 });
 function drawSprite(name, x, yb, h, flip = 1, sx = 1, sy = 1, rot = 0) {
@@ -473,8 +473,9 @@ function drawPeeker(o) {
   ctx.save();
   ctx.beginPath(); ctx.rect(0, -H, W, clipY + H); ctx.clip();   // 물건 아래쪽에선 안 보이게
   if (twin) {
-    const name = o.content === 'tino' ? 'tino_jump_v2' : (o.st === 'found' ? 'coco_laugh_v2' : 'coco_jump_v2');
-    drawSprite(name, o.x, yb - lift, h);
+    // 숨어 있다 나오면 까꿍(peek), 둘 다 찾은 파티에선 만세(cheer)와 까꿍을 엇갈려 (쌍둥이 같은 키)
+    const party = phase === 'party' && o.st === 'found' && ((T * 1.6 | 0) + (o.content === 'tino' ? 0 : 1)) % 2 === 0;
+    drawSprite(o.content + (party ? '_cheer_v2' : '_peek_v2'), o.x, yb - lift, h * (party ? 1.06 : 1));
   } else {
     ctx.translate(o.x, yb); HG.drawPic(ctx, o.content, h);
   }

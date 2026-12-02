@@ -261,7 +261,7 @@ function draw() {
   const d = boat.deck + bobY();
   twins[0].x = boatX - boat.w * 0.38; twins[1].x = boatX + boat.w * 0.38;
   ctx.save(); ctx.beginPath(); ctx.rect(-TK.W, -TK.H, TK.W * 3, d + TK.H + boat.h * 0.05); ctx.clip();
-  twins.forEach((t, i) => { t.yb = d + boat.th * 0.3; TK.twin(t.kind, 'happy', t.x, t.yb - TK.hopY(t.hop, boat.th * 0.25) - TK.bob(i * 1.4, boat.th * 0.02), boat.th); });
+  twins.forEach((t, i) => { t.yb = d + boat.th * 0.3; TK.twin(t.kind, phase === 'party' ? TK.partyPose(i) : t.hop >= 0 ? 'thumb' : 'happy', t.x, t.yb - TK.hopY(t.hop, boat.th * 0.25) - TK.bob(i * 1.4, boat.th * 0.02), boat.th); });
   friends.filter(f => f.st === 'seated').forEach(drawFriendAt);
   ctx.restore();
   drawHull();

@@ -312,6 +312,7 @@ function loop() {
     g.restore();
     if (d.t >= d.dur) demo = null;
   }
+  window.__demoOn = !!demo;   // 시범 중이면 tk.js 가 쉬고 있는 티노·코코를 '가리키기' 자세로
   requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
