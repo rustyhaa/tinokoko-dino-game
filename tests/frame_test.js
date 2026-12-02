@@ -53,7 +53,7 @@ const R = { demo: {}, home: {}, sleep: {}, hub: {}, pwa: {}, errs: [] };
   for (const dev of ['iphoneSE', 'ipadP']) {
     const { ctx, p } = await page(dev);
     await p.goto(B + 'games/'); await p.waitForTimeout(800);
-    await p.click('.help >> nth=2'); await p.click('#sleepSeg button[data-min="20"]');
+    await p.click('#gear'); await p.click('#sleepSeg button[data-min="20"]');   // 설정은 톱니 안 (2026-12 첫 화면 개편)
     await p.screenshot({ path: OUT + `fr_hub_${dev}.png`, fullPage: true });
     const sx = await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
     R.hub[dev] = { tipOpen: await p.evaluate(() => !document.querySelectorAll('.tip')[2].hidden), sleepSaved: await p.evaluate(() => JSON.parse(localStorage.getItem('tk-sleep')).min), stateText: await p.textContent('#sleepState'), noSideScroll: sx };
