@@ -81,10 +81,16 @@
 <body>
 <div class="wrap">
   <header>
-    <img class="tw t" src="../shared/assets/tino_jump_v2.webp" alt="티노">
+    <img class="tw t" id="twT" src="../shared/assets/tino_stand_v2.webp" alt="티노">
     <h1>티노코코<br>한글 놀이터</h1>
-    <img class="tw c" src="../shared/assets/coco_laugh_v2.webp" alt="코코">
+    <img class="tw c" id="twC" src="../shared/assets/coco_stand_v2.webp" alt="코코">
   </header>
+  <script>
+  // 들어올 때마다 서기·손 흔들기·양손 내밀기 중 하나 (쌍둥이는 같은 포즈·같은 키)
+  (function () { const p = ['stand', 'wave', 'present'][Math.floor(Math.random() * 3)];
+    document.getElementById('twT').src = '../shared/assets/tino_' + p + '_v2.webp';
+    document.getElementById('twC').src = '../shared/assets/coco_' + p + '_v2.webp'; })();
+  </script>
 
   <ul class="games">
     <li><a href="../peekaboo/"><img src="../peekaboo/icons/icon-192.png" alt=""><b>글자 까꿍</b><small>물건을 톡! 그림과 이름이 까꿍</small></a>

@@ -23,7 +23,8 @@ SPRITES = ['tino_run_v2', 'tino_jump_v2', 'coco_run_v2', 'coco_jump_v2', 'coco_l
 # 디자인 에셋 라이브러리(art/library, 승인 포즈 원본 높이 1024)에서 게임에 쓰는 것만 높이 512 WebP 로 줄여 shared/assets/ 에.
 # 원본은 사이트·오프라인 목록에 넣지 않는다. 쌍둥이는 같은 포즈를 같은 높이로 쓰므로 키가 맞는다.
 LIB_POSES = ['wave', 'waveboth',   # 나갈 때 인사 (frame.js)
-             'sit', 'sitcross']    # 잘 시간 (frame.js)
+             'sit', 'sitcross',    # 잘 시간 (frame.js)
+             'stand', 'present']   # 놀이터 머리 그림 (games/index.html, wave 와 함께)
 LIB_SPRITES = ['%s_%s_v2' % (k, p) for p in LIB_POSES for k in ('tino', 'coco')]
 LIB_H = 512
 GAMES = {   # 엔진(tk.js)으로 만든 게임
