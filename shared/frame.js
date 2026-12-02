@@ -41,8 +41,8 @@ html,body{overscroll-behavior:none;-webkit-touch-callout:none;-webkit-user-selec
 #tksleep .moon{position:absolute;top:max(14%,calc(env(safe-area-inset-top) + 70px));right:12%;width:min(16vw,16vh);height:min(16vw,16vh);border-radius:50%;
   box-shadow:inset calc(min(16vw,16vh)*-.28) calc(min(16vw,16vh)*-.06) 0 0 #fff4c2}
 #tksleep .sky{position:absolute;width:4px;height:4px;border-radius:50%;background:#fffbe0;animation:tkblink 2.4s ease-in-out infinite}
-#tksleep .tw{position:absolute;bottom:6%;height:min(34vh,48vw);transform-origin:50% 100%;animation:tksway 3.2s ease-in-out infinite;filter:brightness(.8)}
-#tksleep .tw.t{left:12%;transform:scaleX(-1)}
+#tksleep .tw{position:absolute;bottom:6%;height:min(34vh,46vw);transform-origin:50% 100%;animation:tksway 3.2s ease-in-out infinite;filter:brightness(.8)}
+#tksleep .tw.t{left:12%}
 #tksleep .tw.c{right:12%;animation-delay:-1.6s}
 #tksleep .z{position:absolute;color:#fff;font:800 30px/1 system-ui,sans-serif;opacity:0;animation:tkz 3.2s linear infinite}
 #tksleep .st{position:absolute;width:14px;height:14px;margin:-7px;border-radius:50%;background:#fff6c2;box-shadow:0 0 14px #fff6c2;animation:tktw 1s ease-out forwards}
@@ -151,7 +151,8 @@ let leaving = false;
 function goodbye() {
   if (leaving) return; leaving = true; window.__paused = true;
   const bye = document.createElement('div'); bye.id = 'tkbye';
-  bye.innerHTML = `<img class="t" src="${ASSET}tino_jump_v2.webp" alt=""><img class="c" src="${ASSET}coco_laugh_v2.webp" alt="">`;
+  const p = Math.random() < 0.5 ? 'wave' : 'waveboth';   // 한 손·양손 흔들기 중 하나 (쌍둥이는 같은 포즈·같은 키)
+  bye.innerHTML = `<img class="t" src="${ASSET}tino_${p}_v2.webp" alt=""><img class="c" src="${ASSET}coco_${p}_v2.webp" alt="">`;
   document.body.appendChild(bye);
   requestAnimationFrame(() => bye.classList.add('show'));
   setTimeout(() => bye.querySelectorAll('img').forEach(i => i.classList.add('wave')), 450);
@@ -169,7 +170,8 @@ function startSleep() {
   if (!sleepEl) {
     sleepEl = document.createElement('div'); sleepEl.id = 'tksleep';
     let sky = ''; for (let i = 0; i < 40; i++) sky += `<i class="sky" style="left:${(i * 37) % 100}%;top:${(i * 53) % 62}%;animation-delay:${(i % 7) * 0.35}s"></i>`;
-    sleepEl.innerHTML = sky + `<div class="moon"></div><img class="tw t" src="${ASSET}tino_run_v2.webp" alt=""><img class="tw c" src="${ASSET}coco_run_v2.webp" alt="">`;
+    const p = Math.random() < 0.5 ? 'sit' : 'sitcross';   // 앉기·양반다리 중 하나 (쌍둥이는 같은 포즈·같은 키)
+    sleepEl.innerHTML = sky + `<div class="moon"></div><img class="tw t" src="${ASSET}tino_${p}_v2.webp" alt=""><img class="tw c" src="${ASSET}coco_${p}_v2.webp" alt="">`;
     const sun = ringButton('tksun', '<circle cx="26" cy="26" r="7" fill="#ffb347"/><g stroke="#ffb347" stroke-width="3" stroke-linecap="round"><path d="M26 11v4M26 37v4M11 26h4M37 26h4M15.4 15.4l2.8 2.8M33.8 33.8l2.8 2.8M15.4 36.6l2.8-2.8M33.8 18.2l2.8-2.8"/></g>', '#ffb347');
     sun.setAttribute('aria-label', '깨우기 (1초 꾹 누르기, 부모용)');
     sleepEl.appendChild(sun);
@@ -188,7 +190,7 @@ function startSleep() {
   zTimer = setInterval(() => {
     if (!sleeping) return;
     ['t', 'c'].forEach((k, i) => { const im = sleepEl.querySelector('.tw.' + k); const r = im.getBoundingClientRect(); const z = document.createElement('div'); z.className = 'z'; z.textContent = 'z';
-      z.style.left = (r.left + r.width * (i ? 0.35 : 0.6)) + 'px'; z.style.top = (r.top + r.height * 0.05) + 'px'; z.style.animationDelay = (i * 0.6) + 's'; sleepEl.appendChild(z); setTimeout(() => z.remove(), 4000); });
+      z.style.left = (r.left + r.width * (i ? 0.3 : 0.7)) + 'px'; z.style.top = (r.top + r.height * 0.05) + 'px'; z.style.animationDelay = (i * 0.6) + 's'; sleepEl.appendChild(z); setTimeout(() => z.remove(), 4000); });
   }, 1600);
 }
 function stopSleep() {
@@ -310,6 +312,7 @@ function loop() {
     g.restore();
     if (d.t >= d.dur) demo = null;
   }
+  window.__demoOn = !!demo;   // 시범 중이면 tk.js 가 쉬고 있는 티노·코코를 '가리키기' 자세로
   requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);

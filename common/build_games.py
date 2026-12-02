@@ -4,6 +4,7 @@
 구조
   shared/tk.js, shared/frame.js   공통 엔진 / 공통 틀(집 버튼·별 시범·잘 시간·인사·모바일 보정)  ← 직접 작성
   shared/assets/*.png             저장소 assets/ 의 *_v2 스프라이트 5장을 원본 그대로 복사         ← 이 스크립트
+  shared/assets/<승인 포즈>.webp  art/library 원본(1024)에서 LIB_POSES 만 높이 512 로 줄여 넣음   ← 이 스크립트
   shared/icons/icon-*.png         놀이터 앱 아이콘 (코드로 그림)                                    ← 이 스크립트
   <게임>/game.js                  게임 규칙                                                           ← 직접 작성
   <게임>/index.html               공통 틀 HTML (tk.js + frame.js + game.js)                           ← 이 스크립트
@@ -18,7 +19,20 @@ import hashlib, json, math, os, shutil
 from PIL import Image, ImageDraw
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SPRITES = ['tino_run_v2', 'tino_jump_v2', 'coco_run_v2', 'coco_jump_v2', 'coco_laugh_v2']
+SPRITES = []   # 예전: 저장소 assets/ 의 *_v2 PNG 5장 복사 → 2026-12 라이브러리 승인 포즈(LIB_POSES)로 교체. assets/ PNG 는 러너가 직접 씀
+# 디자인 에셋 라이브러리(art/library, 승인 포즈 원본 높이 1024)에서 게임에 쓰는 것만 높이 512 WebP 로 줄여 shared/assets/ 에.
+# 원본은 사이트·오프라인 목록에 넣지 않는다. 쌍둥이는 같은 포즈를 같은 높이로 쓰므로 키가 맞는다.
+LIB_POSES = ['wave', 'waveboth',   # 나갈 때 인사 (frame.js)
+             'sit', 'sitcross',    # 잘 시간 (frame.js)
+             'stand', 'present',   # 놀이터 머리 그림 (games/index.html, wave 와 함께)
+             'run', 'jump', 'jumpwave',   # 게임 속 기본 자세 (tk.js idle·jump·happy)
+             'clap', 'cheer', 'dance',    # 축하 (tk.js partyPose, 배 도착 파티)
+             'point', 'surprise', 'thumbsup', 'curious',   # 시범·놀람·칭찬·호기심 (tk.js)
+             'peek',               # 글자 까꿍 (peekaboo)
+             'walkright', 'oops']  # 예전 동시점프 러너(맨 위 index.html): 걷기 발, 부딪힘 (놀람은 surprise)
+# tino_laugh 는 라이브러리 원본의 머리가 비어 있는 결함 파일이라 쓰지 않는다
+LIB_SPRITES = ['%s_%s_v2' % (k, p) for p in LIB_POSES for k in ('tino', 'coco')]
+LIB_H = 512
 GAMES = {   # 엔진(tk.js)으로 만든 게임
     'bath':   ('티노코코 글자 목욕',   '#d8f1ff'),
     'boat':   ('티노코코 첫소리 배',   '#9fdcff'),
@@ -113,13 +127,13 @@ ICON_ART = {
     'book':  ('bg_sea', .5, [('pics/혹등고래', .66, .55, .3), ('pics/티라노사우루스', .34, .94, .52)]),
     'boat':  ('bg_sea', .55, [('pics/o_boat_sail', .5, .58, .42), ('pics/o_boat_hull', .5, .8, .26), ('pics/돌고래', .82, .97, .2)]),
     'steps': ('bg_steps', .3, [('pics/브라키오사우루스', .5, .95, .7)]),
-    'run':   ('bg_pk_beach', .5, [('assets/tino_jump_v2', .33, .95, .5), ('assets/coco_laugh_v2', .7, .95, .48)]),
-    'band':  ('bg_band', .5, [('assets/coco_laugh_v2', .5, .95, .6)]),
+    'run':   ('bg_pk_beach', .5, [('assets/tino_jumpwave_v2', .31, .95, .5), ('assets/coco_jumpwave_v2', .71, .95, .5)]),
+    'band':  ('bg_band', .5, [('assets/coco_dance_v2', .5, .95, .62)]),
     'stars': ('bg_stars', .7, [('pics/별', .5, .62, .42)]),
     'shapes': ('bg_shapes', .5, [('pics/사과', .32, .72, .36), ('pics/바나나', .7, .74, .34)]),
     'garden': ('bg_garden', .5, [('pics/해바라기', .33, .95, .6), ('pics/딸기', .7, .93, .3), ('pics/벌', .72, .42, .2)]),
     'bath':   ('bg_bath', .5, [('pics/o_tub', .5, .97, .42), ('pics/o_duck', .74, .62, .2), ('pics/o_foam', .3, .6, .16)]),
-    'blow':   ('bg_sky', .5, [('assets/tino_jump_v2', .5, .97, .5)]),
+    'blow':   ('bg_sky', .5, [('assets/tino_cheer_v2', .5, .97, .55)]),
 }
 
 
@@ -292,6 +306,11 @@ def build():
         if not fresh(src, out) or os.path.getmtime(__file__) > os.path.getmtime(out): fill_sprite_holes(Image.open(src)).save(out, 'WEBP', quality=88, method=6)
         old = os.path.join(ROOT, 'shared', 'assets', s + '.png')
         if os.path.exists(old): os.remove(old)
+    for s in LIB_SPRITES:
+        src, out = os.path.join(ROOT, 'art', 'library', s + '.webp'), os.path.join(ROOT, 'shared', 'assets', s + '.webp')
+        if not fresh(src, out) or os.path.getmtime(__file__) > os.path.getmtime(out):
+            im = Image.open(src).convert('RGBA')
+            im.resize((round(im.width * LIB_H / im.height), LIB_H), Image.LANCZOS).save(out, 'WEBP', quality=88, method=6)
     for n in (180, 192, 512):
         os.makedirs(os.path.join(ROOT, 'shared', 'icons'), exist_ok=True)
         playground_icon(n).save(os.path.join(ROOT, 'shared', 'icons', 'icon-%d.png' % n))
@@ -324,7 +343,7 @@ def build():
             for f in sorted(fn):
                 if f.endswith('.mp3'): files.append(os.path.relpath(os.path.join(dp, f), ROOT).replace(os.sep, '/'))
     files += sorted('assets/' + f for f in os.listdir(os.path.join(ROOT, 'assets')) if f.endswith('.png'))   # 러너 그림
-    files += pics + ['shared/assets/%s.webp' % s for s in SPRITES] + ['shared/icons/icon-%d.png' % n for n in (180, 192, 512)]
+    files += pics + ['shared/assets/%s.webp' % s for s in SPRITES + LIB_SPRITES] + ['shared/icons/icon-%d.png' % n for n in (180, 192, 512)]
     for name in THREE_D:
         files += [name + '/', name + '/index.html', name + '/game.js']
     vend = os.path.join(ROOT, 'shared', 'vendor', 'three')

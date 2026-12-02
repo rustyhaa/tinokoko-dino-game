@@ -149,13 +149,13 @@ TK.say = text => {
   } catch (e) {}
 };
 
-// ---------- 스프라이트 (원본 PNG 수정 없이 화면에서만 크기·반전) ----------
+// ---------- 스프라이트: 디자인 에셋 라이브러리 승인 포즈 (art/library → shared/assets/<kind>_<pose>_v2.webp, 높이 512) ----------
+// 쌍둥이는 같은 포즈를 같은 높이로 그려서 키가 맞는다. 그림은 처음 쓸 때 읽는다.
 const SPR = {};
-['tino_run_v2', 'tino_jump_v2', 'coco_run_v2', 'coco_jump_v2', 'coco_laugh_v2'].forEach(n => {
-  const im = new Image(); im.src = '../shared/assets/' + n + '.webp'; SPR[n] = im;
-});
+const sprImg = name => { let im = SPR[name]; if (!im) { im = SPR[name] = new Image(); im.decoding = 'async'; im.src = '../shared/assets/' + name + '.webp'; } return im; };
+['tino_run_v2', 'coco_run_v2', 'tino_jump_v2', 'coco_jump_v2', 'tino_jumpwave_v2', 'coco_jumpwave_v2'].forEach(sprImg);   // 늘 쓰는 것은 미리
 TK.sprite = (name, x, yb, h, o = {}) => {
-  const im = SPR[name]; if (!im || !im.complete || !im.naturalWidth) return 0;
+  const im = sprImg(name); if (!im.complete || !im.naturalWidth) return 0;
   const w = h * im.naturalWidth / im.naturalHeight;
   ctx.save(); ctx.translate(x, yb); if (o.rot) ctx.rotate(o.rot);
   ctx.scale((o.sx || 1) * (o.flip || 1), o.sy || 1);
@@ -163,36 +163,35 @@ TK.sprite = (name, x, yb, h, o = {}) => {
   ctx.drawImage(im, -w / 2, -h, w, h); ctx.restore();
   return w;
 };
-// 손그림 동작 16개 (art/sheets/sheet10 → shared/pics/o_tino_clap.webp …). 처음 쓸 때 읽고, 아직이면 happy 로 대신
-const POSES = ['clap', 'cheer', 'point', 'wow', 'splash', 'sniff', 'thumb', 'sleep'], PIM = {};
-const poseImg = (kind, pose) => { const k = kind + '_' + pose; let im = PIM[k]; if (!im) { im = PIM[k] = new Image(); im.src = '../shared/pics/o_' + k + '.webp'; } return im.complete && im.naturalWidth ? im : null; };
+// 게임이 부르는 자세 이름 → 라이브러리 포즈
+//  idle 달리기(run, face 로 방향) · jump · happy(점프하며 손 흔들기) · clap · cheer · point · wow(놀람) · thumb(엄지척)
+//  sniff(호기심) · splash(신나서 춤) · sleep(양반다리)   ※ tino_laugh 는 머리가 빈 결함 파일이라 쓰지 않음
+const POSE_LIB = { idle: 'run', jump: 'jump', happy: 'jumpwave', clap: 'clap', cheer: 'cheer', point: 'point', wow: 'surprise',
+  thumb: 'thumbsup', sniff: 'curious', splash: 'dance', sleep: 'sitcross' };
+// 그림마다 들어 올린 팔·앉은 키가 달라서, 머리 크기가 같아 보이도록 키를 살짝 보정
+const POSE_K = { cheer: 1.06, jumpwave: 1.06, dance: 1.04, curious: 0.95, sitcross: 0.8 };
+const POSES = Object.keys(POSE_LIB);
 TK.POSES = POSES;
-TK.partyPose = i => ((TK.T * 0.8 | 0) + i) % 2 ? 'clap' : 'cheer';   // 축하 중: 손뼉·만세를 번갈아 (둘이 엇갈리게)
-// 자세: idle(달리기 그림, face 로 방향) / jump(점프) / happy(티노 점프, 코코 웃음)
-// 그 밖에 clap·cheer·point·wow·splash·sniff·thumb·sleep (손그림 동작). 코코 point 는 원래 왼쪽을 가리킴 → o.mirror 로 뒤집기
-// run 그림은 원본이 왼쪽을 봄 → face:'right' 면 화면에서만 뒤집음
+// 축하 중: 만세·손뼉·춤·점프 손 흔들기를 돌아가며 (둘이 엇갈리게)
+const PARTY = ['cheer', 'clap', 'dance', 'happy'];
+TK.partyPose = i => PARTY[((TK.T * 0.8 | 0) + i * 2) % PARTY.length];
+// run 그림은 원본이 왼쪽을 봄 → idle 에서 face:'right' 면 화면에서만 뒤집음.
+// point 는 둘 다 오른쪽을 가리키는 그림 → 코코는 기본으로 뒤집어 가운데(티노 쪽)를 가리킴 (o.mirror 로 반대로)
 TK.twin = (kind, pose, x, yb, h, o = {}) => {
-  if (POSES.includes(pose)) {
-    const im = poseImg(kind, pose);
-    if (im) {
-      let sx = o.mirror ? -1 : 1, sy = 1;
-      if (o.hop != null && o.hop >= 0) { const q = o.hop < 0.12 ? 1 - o.hop / 0.12 : o.hop > 0.85 ? (o.hop - 0.85) / 0.15 : 0, b = Math.sin(q * Math.PI / 2) * 0.1; sx *= 1 + b; sy *= 1 - b; }
-      const hh = h * (pose === 'splash' || pose === 'sleep' ? 0.78 : 0.94), w = hh * im.naturalWidth / im.naturalHeight;
-      ctx.save(); ctx.translate(x, yb); if (o.rot) ctx.rotate(o.rot); ctx.scale(sx, sy); if (o.alpha != null) ctx.globalAlpha = o.alpha;
-      ctx.drawImage(im, -w / 2, -hh, w, hh); ctx.restore(); return w;
-    }
-    pose = 'happy';
-  }
-  let name;
-  if (pose === 'idle') name = kind + '_run_v2';
-  else if (pose === 'jump') name = kind + '_jump_v2';
-  else name = kind === 'tino' ? 'tino_jump_v2' : 'coco_laugh_v2';
-  const flip = pose === 'idle' && (o.face || (kind === 'tino' ? 'right' : 'left')) === 'right' ? -1 : 1;
+  if (pose === 'idle' && window.__demoOn) pose = 'point';   // 별 시범이 노는 법을 보여 주는 동안: 같이 가리키기
+  const lib = POSE_LIB[pose] || 'jumpwave';
+  const name = kind + '_' + lib + '_v2';
+  const hh = h * (POSE_K[lib] || 1);
+  let flip = 1;
+  if (pose === 'idle') flip = (o.face || (kind === 'tino' ? 'right' : 'left')) === 'right' ? -1 : 1;
+  else if (pose === 'point') flip = (kind === 'coco') !== !!o.mirror ? -1 : 1;
+  else if (o.mirror) flip = -1;
   let sx = o.sx || 1, sy = o.sy || 1;   // 뛰기 직전·착지 순간 살짝 찌그러짐 (o.hop: 0~1 진행)
   if (o.hop != null && o.hop >= 0) { const q = o.hop < 0.12 ? 1 - o.hop / 0.12 : o.hop > 0.85 ? (o.hop - 0.85) / 0.15 : 0, b = Math.sin(q * Math.PI / 2) * 0.1; sx *= 1 + b; sy *= 1 - b; }
-  return TK.sprite(name, x, yb, h, Object.assign({}, o, { flip, sx, sy }));
+  const w = TK.sprite(name, x, yb, hh, Object.assign({}, o, { flip, sx, sy }));
+  if (w || lib === 'jumpwave') return w;
+  return TK.sprite(kind + '_jumpwave_v2', x, yb, h * POSE_K.jumpwave, Object.assign({}, o, { flip: 1, sx, sy }));   // 아직 못 읽었으면 대신
 };
-// 통통: 평소 작게 콩콩 / hop(0..1 진행) 크게 한 번
 TK.bob = (ph, amp, speed = 3.2) => Math.abs(Math.sin(TK.T * speed + ph)) * amp;
 TK.hopY = (p, amp) => p >= 0 && p <= 1 ? Math.sin(Math.PI * p) * amp : 0;
 

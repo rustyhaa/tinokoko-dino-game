@@ -689,28 +689,21 @@ function drawRainbow() {
   ctx.restore();
 }
 
-// ---------- 그리기: 티노 · 코코 (정본 스프라이트) ----------
-// 원본 PNG(rustyhaa/tinokoko-dino-game assets)는 수정하지 않고, 화면에서 크기·좌우 반전·통통 튀기만 줌.
-// 둘 다 같은 키(2.35S)로 그림. tino_laugh_v2 는 머리가 빈 결함 파일이라 쓰지 않음.
+// ---------- 그리기: 티노 · 코코 (디자인 에셋 라이브러리 승인 포즈, shared/assets/ 높이 512) ----------
+// 둘 다 같은 키(2.35S)로 그림. 화면에서 크기·좌우 반전·통통 튀기만 줌. tino_laugh 는 머리가 빈 결함 파일이라 쓰지 않음.
 const SPR = {};
-['tino_run_v2', 'tino_jump_v2', 'coco_run_v2', 'coco_jump_v2', 'coco_laugh_v2'].forEach(n => {
+['run', 'jump', 'jumpwave', 'cheer', 'clap', 'sitcross'].flatMap(p => ['tino_' + p + '_v2', 'coco_' + p + '_v2']).forEach(n => {
   const im = new Image(); im.src = '../shared/assets/' + n + '.webp'; SPR[n] = im;
 });
-// 선택 그림: assets/ 에 넣어 두면 자동으로 씀, 없으면 지금 그림으로 대신함 (정면 자세 기준, 반전 안 함)
-//   tino_laugh_v3.png — 고친 티노 웃음 (반응·축하·눌렀을 때)
-//   tino_sleep.png, coco_sleep.png — 잘 시간
-const OPTIONAL = ['tino_laugh_v3', 'tino_sleep', 'coco_sleep'];
-OPTIONAL.forEach(n => { const im = new Image(); im.onerror = () => { im.bad = true; }; im.src = '../shared/assets/' + n + '.png'; SPR[n] = im; });
-const ready = n => { const im = SPR[n]; return im && !im.bad && im.complete && im.naturalWidth > 0; };
-// 자세 고르기: 평소 / 반응(방울 터짐) / 축하(무지개 완성)
+// 들어 올린 팔·앉은 키 보정 (머리 크기가 같아 보이게)
+const POSE_K = { cheer: 1.06, jumpwave: 1.06, sitcross: 0.8 };
+// 자세 고르기: 평소(달리기) / 반응(방울 터짐: 점프 손 흔들기) / 축하(만세·손뼉 엇갈려) / 잘 때(양반다리)
 function poseOf(tw) {
-  if (sleep > 0 && ready(tw.kind + '_sleep')) return tw.kind + '_sleep';
-  if (tw.kind === 'tino') {
-    if ((tw.giggle > 0 || party > 0) && ready('tino_laugh_v3')) return 'tino_laugh_v3';
-    return (party > 0 || tw.hopT >= 0 || tw.giggle > 0) ? 'tino_jump_v2' : 'tino_run_v2';
-  }
-  if (party > 0 || tw.giggle > 0) return 'coco_laugh_v2';
-  return tw.hopT >= 0 ? 'coco_jump_v2' : 'coco_run_v2';
+  const k = tw.kind + '_';
+  if (sleep > 0) return k + 'sitcross_v2';
+  if (party > 0) return k + (((T * 1.6 | 0) + (tw.kind === 'tino' ? 0 : 1)) % 2 ? 'clap_v2' : 'cheer_v2');
+  if (tw.giggle > 0) return k + 'jumpwave_v2';
+  return k + (tw.hopT >= 0 ? 'jump_v2' : 'run_v2');
 }
 function drawTwin(tw) {
   const name = poseOf(tw), im = SPR[name];
@@ -730,14 +723,13 @@ function drawTwin(tw) {
     sy = 0.95 + 0.08 * b; sx = 1.04 - 0.06 * b;
   }
   if (tw.lean > 0) tilt += (tw.kind === 'tino' ? 0.25 : -0.25) * Math.sin(Math.PI * tw.lean / 0.9);   // 하이파이브: 서로 쪽으로 기울기
-  if (sleep > 0 && name.endsWith('_sleep')) tilt = 0;
   // 그림자 (티노는 모래 위)
   if (tw.kind === 'tino') {
     ell(tw.cx, gy, S * (0.85 - lift / S * 0.35), S * 0.13);
     ctx.fillStyle = 'rgba(160,120,40,.22)'; ctx.fill();
   }
   if (!im || !im.complete || !im.naturalWidth) return;
-  const h = 2.35 * S, w = h * im.naturalWidth / im.naturalHeight;
+  const h = 2.35 * S * (POSE_K[name.split('_')[1]] || 1), w = h * im.naturalWidth / im.naturalHeight;
   // tino_run 은 원본이 왼쪽을 봄 → 화면에서만 뒤집어 코코 쪽(오른쪽)을 보게
   const flip = name === 'tino_run_v2' ? -1 : 1;
   ctx.save();
