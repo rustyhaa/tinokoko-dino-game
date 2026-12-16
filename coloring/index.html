@@ -67,7 +67,7 @@
     #studio { grid-template-areas: "tools board colors"; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: minmax(0, 1fr); }
   }
   #tools, #colors { display: flex; gap: 10px; justify-content: center; align-items: center; }
-  #tools { grid-area: tools; }
+  #tools { grid-area: tools; gap: 8px; }
   #colors { grid-area: colors; flex-wrap: wrap; }
   @media (orientation: portrait) { #colors { display: grid; grid-template-columns: repeat(5, auto); justify-content: center; } }
   @media (orientation: landscape) {
@@ -82,14 +82,13 @@
   #board canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
   #lines { pointer-events: none; }
 
-  /* 세로 화면: 도구 8개가 한 줄에 들어가게 화면 폭으로 크기를 정한다. 가로 화면: 화면 높이로 정한다. */
-  /* 세로 화면: 도구를 두 줄(4+3)로 크게 */
+  /* 세로 화면: 도구 7개를 한 줄에 둔다(휴대폰 실기기 피드백 12-16: 두 줄은 너무 큼). 가로 화면: 화면 높이로 정한다. */
   @media (orientation: portrait) {
-    #tools { display: grid; grid-template-columns: repeat(4, auto); justify-content: center; }
+    #studio { gap: 8px; padding-left: max(6px, env(safe-area-inset-left)); padding-right: max(6px, env(safe-area-inset-right)); }
+    #tools { gap: 6px; }
     #tools .gap { display: none; }
-    #tools #undo { grid-column: 1; }
   }
-  :root { --b: clamp(44px, calc((100vw - 70px) / 4.6), 72px); --s: clamp(40px, calc((100vw - 90px) / 5.6), 62px); }
+  :root { --b: clamp(38px, calc((100vw - 50px) / 7), 58px); --s: clamp(38px, calc((100vw - 80px) / 5.8), 56px); }
   @media (orientation: landscape) { :root { --b: clamp(38px, calc((100vh - 96px) / 8.4), 72px); --s: clamp(36px, calc((100vh - 90px) / 5.6), 62px); } }
   .tool {
     width: var(--b); height: var(--b); border-radius: 50%; padding: 0;
@@ -103,7 +102,6 @@
   .tool.armed { animation: wig .35s ease-in-out infinite; border-color: #F26B5B; background: #FFE6E2; }
   @keyframes wig { 0%,100% { transform: rotate(0) } 25% { transform: rotate(-9deg) } 75% { transform: rotate(9deg) } }
   .gap { width: 4px; height: 4px; flex: none; }
-  #tools { gap: 8px; }
   .swatch {
     width: var(--s); height: var(--s); border-radius: 50%; padding: 0; flex: none;
     border: 4px solid #fff; box-shadow: 0 0 0 2px rgba(90,70,54,.18); transition: transform .1s, box-shadow .1s;
