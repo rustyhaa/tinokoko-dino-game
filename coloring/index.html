@@ -15,108 +15,113 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Tino &amp; Coco">
 <meta name="twitter:image" content="https://rustyhaa.github.io/tinokoko-dino-game/coloring/og.png">
-<meta name="theme-color" content="#fff8e7">
+<meta name="theme-color" content="#F7F3EC">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Tino &amp; Coco">
 <link rel="icon" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
 <style>
-  /* 티노코코 색칠 놀이: 기존 게임과 독립된 한 장짜리 페이지. 글자 없이 그림 버튼만 쓴다. */
+  /* 티노코코 색칠 놀이 (12-16 리뉴얼: "모든 디자인에는 이유가 있다")
+     - 색은 세 가지만 쓴다: 바탕(--bg), 선·선택 표시(--ink, 밑그림 선과 같은 색), 버튼 바닥(--tile).
+       나머지 색은 모두 아이가 고르는 10색이다. 화면이 조용해야 아이가 칠한 색이 주인공이 된다.
+     - 선택 표시는 한 규칙: 진한 잉크로 채운다. 주황 같은 따로 노는 강조색은 뺐다.
+     - 그림자·두꺼운 테두리는 뺐다. 누를 수 있는 것은 둥근 바닥(--tile)으로만 알린다.
+     - 화면에 글자는 없다(고르기 화면의 이름표와 계정만 예외). */
   [hidden] { display: none !important; }
   * { box-sizing: border-box; }
+  :root { --bg: #F7F3EC; --ink: #28201C; --tile: #ECE4D8; }
   html, body {
     margin: 0; height: 100%; overflow: hidden;
-    background: #fff8e7; color: #5A4636;
-    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-weight: 800;
+    background: var(--bg); color: var(--ink);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
     -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none;
     -webkit-touch-callout: none;
   }
-  button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; }
+  button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; border: 0; }
   svg { display: block; }
 
-  /* ---------- 고르기 화면 ---------- */
+  /* ---------- 고르기 화면: 부모가 처음 보는 화면이라 이름표 하나, 아이는 그림 카드로 고른다 ---------- */
   #picker {
     height: 100vh; height: 100dvh; display: flex; flex-direction: column; align-items: center;
     padding: max(14px, env(safe-area-inset-top)) 16px max(14px, env(safe-area-inset-bottom));
   }
-  #picker h1 { margin: 6px 0 12px; font-size: clamp(26px, 5vmin, 44px); letter-spacing: .5px; }
-  #picker h1 .amp { color: #ff9a2e; }
+  #picker h1 { margin: 6px 0 12px; font-size: clamp(24px, 4.6vmin, 40px); font-weight: 800; letter-spacing: .3px; }
   #cards {
-    flex: 1; min-height: 0; width: 100%; display: grid; gap: 14px; align-content: center; justify-content: center;
-    grid-template-columns: repeat(2, min(43vw, 36vh));
+    flex: 1; min-height: 0; width: 100%; display: grid; gap: 12px; align-content: center; justify-content: center;
+    grid-template-columns: repeat(2, min(44vw, 37vh));
   }
-  @media (orientation: landscape) { #cards { grid-template-columns: repeat(4, min(22vw, 62vh)); } }
+  @media (orientation: landscape) { #cards { grid-template-columns: repeat(4, min(22vw, 64vh)); } }
   .card {
     position: relative; width: 100%; aspect-ratio: 1; padding: 0;
-    border: 4px solid #EBD9B4; border-radius: 22px; background: #fff;
-    box-shadow: 0 4px 14px rgba(90,70,54,.10); transition: transform .1s;
+    border-radius: 18px; background: #fff; box-shadow: 0 0 0 1px rgba(40,32,28,.08);
+    transition: transform .1s;
   }
-  .card:active { transform: scale(.96); }
-  .card img { position: absolute; inset: 6px; width: calc(100% - 12px); height: calc(100% - 12px); object-fit: contain; border-radius: 14px; }
-  #picker footer { margin-top: 10px; font-size: 13px; opacity: .55; font-weight: 600; }
-  #picker footer a { color: inherit; }
+  .card:active { transform: scale(.96); }   /* 눌렀다는 느낌: 세 살은 반응이 없으면 여러 번 누른다 */
+  .card img { position: absolute; inset: 4px; width: calc(100% - 8px); height: calc(100% - 8px); object-fit: contain; }
+  #picker footer { margin-top: 10px; font-size: 13px; opacity: .5; font-weight: 600; }  /* 인스타 계정으로 이어지는 유일한 길 */
 
-  /* ---------- 색칠 화면 ---------- */
+  /* ---------- 색칠 화면: 그림이 화면 대부분을 쓴다 ---------- */
   #studio {
-    height: 100vh; height: 100dvh; display: grid; gap: 10px;
-    padding: max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+    height: 100vh; height: 100dvh; display: grid; gap: 8px;
+    padding: max(8px, env(safe-area-inset-top)) max(6px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(6px, env(safe-area-inset-left));
     grid-template-areas: "tools" "board" "colors"; grid-template-rows: auto minmax(0, 1fr) auto; grid-template-columns: minmax(0, 1fr);
   }
   @media (orientation: landscape) {
-    #studio { grid-template-areas: "tools board colors"; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: minmax(0, 1fr); }
+    #studio { gap: 12px; grid-template-areas: "tools board colors"; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: minmax(0, 1fr); }
   }
-  #tools, #colors { display: flex; gap: 10px; justify-content: center; align-items: center; }
-  #tools { grid-area: tools; gap: 8px; }
-  #colors { grid-area: colors; flex-wrap: wrap; }
-  @media (orientation: portrait) { #colors { display: flex; flex-wrap: nowrap; gap: 4px; } }  /* 12-16 실기기 피드백: 색 10개를 한 줄로 */
+  #tools, #colors { display: flex; justify-content: center; align-items: center; }
+  #tools { grid-area: tools; gap: 5px; }
+  #colors { grid-area: colors; gap: 4px; flex-wrap: nowrap; }      /* 12-16 결정: 색 10개 한 줄 */
   @media (orientation: landscape) {
     #tools { flex-direction: column; }
-    #colors { display: grid; grid-template-columns: repeat(2, auto); align-content: center; }
+    #colors { display: grid; grid-template-columns: repeat(2, auto); gap: 8px; align-content: center; }
   }
   #wrap { grid-area: board; min-width: 0; min-height: 0; display: grid; place-items: center; }
-  #board {
-    position: relative; background: #fff; border-radius: 18px; overflow: hidden;
-    box-shadow: inset 0 0 0 3px #F1E2C2, 0 4px 14px rgba(90,70,54,.08); touch-action: none;
-  }
+  #board { position: relative; background: #fff; border-radius: 14px; overflow: hidden; box-shadow: 0 0 0 1px rgba(40,32,28,.08); touch-action: none; }
   #board canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
   #lines { pointer-events: none; }
 
-  /* 세로 화면: 도구 7개를 한 줄에 둔다(휴대폰 실기기 피드백 12-16: 두 줄은 너무 큼). 가로 화면: 화면 높이로 정한다. */
-  @media (orientation: portrait) {
-    #studio { gap: 8px; padding-left: max(6px, env(safe-area-inset-left)); padding-right: max(6px, env(safe-area-inset-right)); }
-    #tools { gap: 6px; }
-    #tools .gap { display: none; }
+  /* 도구 크기: 아이가 쓰는 세 가지(칠하기·크레용·지우개)는 크게, 어른이 주로 쓰는 넷(나가기·되돌리기·처음부터·저장)은 작게.
+     세로 휴대폰 한 줄에 7개가 들어가야 해서(12-16 결정) 큰 것 3개 + 작은 것 4개(0.78배)로 폭을 나눈다. */
+  :root {
+    --B: clamp(40px, calc((100vw - 12px - 42px) / 6.12), 64px);
+    --b: calc(var(--B) * .78);
+    --sw: clamp(26px, calc((100vw - 12px - 36px) / 10), 54px);
   }
-  :root { --b: clamp(38px, calc((100vw - 50px) / 7), 58px); --s: clamp(28px, calc((100vw - 52px) / 10), 56px); }
-  @media (orientation: landscape) { :root { --b: clamp(38px, calc((100vh - 96px) / 8.4), 72px); --s: clamp(36px, calc((100vh - 90px) / 5.6), 62px); } }
+  @media (orientation: landscape) { :root { --B: clamp(40px, calc((100vh - 60px) / 6.4), 76px); --sw: clamp(34px, calc((100vh - 70px) / 5.6), 64px); } }
   .tool {
-    width: var(--b); height: var(--b); border-radius: 50%; padding: 0;
-    border: 3px solid #EBD9B4; background: #fff; display: grid; place-items: center; flex: none;
-    transition: transform .08s, border-color .12s, background .12s;
+    width: var(--b); height: var(--b); border-radius: 50%; padding: 0; background: var(--tile);
+    display: grid; place-items: center; flex: none; transition: transform .08s, background .12s;
   }
-  .tool svg { width: 58%; height: 58%; }
+  .tool.big { width: var(--B); height: var(--B); }
+  .tool svg { width: 56%; height: 56%; stroke: var(--ink); }
   .tool:active { transform: scale(.92); }
-  .tool[aria-pressed="true"] { border-color: #ff9a2e; background: #FFF0DD; box-shadow: 0 0 0 3px rgba(255,154,46,.28); }
-  .tool:disabled { opacity: .35; }
-  .gap { width: 4px; height: 4px; flex: none; }
+  .tool[aria-pressed="true"] { background: var(--ink); }               /* 지금 쓰는 도구 = 진하게 */
+  .tool[aria-pressed="true"] svg { stroke: #fff; }
+  .tool:disabled { opacity: .3; }                                        /* 되돌릴 게 없으면 흐리게 */
+  .sep { width: 6px; height: 6px; flex: none; }                          /* 나가기 | 아이 도구 | 어른 도구 묶음 사이 */
+
+  /* 색: 한 줄 10개라 폭은 정해져 있으니 세로를 늘려(알약 모양) 손가락이 맞히기 쉽게 한다. */
   .swatch {
-    width: var(--s); height: var(--s); border-radius: 50%; padding: 0; flex: none;
-    border: 3px solid #fff; box-shadow: 0 0 0 2px rgba(90,70,54,.18); transition: transform .1s, box-shadow .1s;
+    width: var(--sw); height: min(calc(var(--sw) * 1.6), 60px); border-radius: 999px; padding: 0; flex: none;
+    border: 3px solid transparent; background-clip: padding-box; box-shadow: inset 0 0 0 1px rgba(40,32,28,.12);
+    transition: transform .1s;
   }
-  .swatch[aria-pressed="true"] { transform: scale(1.1); box-shadow: 0 0 0 3px #5A4636; }
-  .swatch:active { transform: scale(.94); }
-  #toast {
-    position: fixed; left: 50%; bottom: 18%; transform: translateX(-50%); padding: 10px 18px; border-radius: 999px;
-    background: rgba(90,70,54,.88); color: #fff; font-size: 15px; pointer-events: none; opacity: 0; transition: opacity .2s;
+  @media (orientation: landscape) { .swatch { height: var(--sw); } }
+  .swatch[aria-pressed="true"] { border-color: var(--ink); box-shadow: inset 0 0 0 2px #fff; }  /* 테두리 안쪽이라 옆 색을 가리지 않는다 */
+  .swatch:active { transform: scale(.92); }
+  #toast {   /* 저장됨: 글자 대신 체크 표시 */
+    position: fixed; left: 50%; top: 50%; width: 76px; height: 76px; margin: -38px 0 0 -38px; border-radius: 50%;
+    background: var(--ink); display: grid; place-items: center; pointer-events: none; opacity: 0; transition: opacity .2s;
   }
-  #toast.on { opacity: 1; }
+  #toast.on { opacity: .9; }
 </style>
 </head>
 <body>
 
 <section id="picker" aria-label="Pick a page">
-  <h1>Tino <span class="amp">&amp;</span> Coco</h1>
+  <h1>Tino &amp; Coco</h1>
   <div id="cards"></div>
   <footer>@tino.and.coco</footer>
 </section>
@@ -124,33 +129,33 @@
 <section id="studio" hidden>
   <div id="tools">
     <button class="tool" id="home" aria-label="Back to pages">
-      <svg viewBox="0 0 24 24" fill="none" stroke="#5A4636" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.6"/></svg>
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.6"/></svg>
     </button>
-    <span class="gap"></span>
-    <button class="tool" data-tool="fill" aria-label="Fill" aria-pressed="true">
-      <svg viewBox="0 0 24 24" fill="none" stroke="#5A4636" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M4.5 11.5 11 5l7.5 7.5-6.5 6.5a2 2 0 0 1-2.8 0L4.5 14.3a2 2 0 0 1 0-2.8z"/><path d="M9 3.5 11 5"/><path d="M4.6 12.6h13.6" /><path class="dot" d="M20.5 15.5c1 1.6 1.4 2.5 1.4 3.2a1.4 1.4 0 0 1-2.8 0c0-.7.4-1.6 1.4-3.2z" fill="currentColor" stroke="none"/></svg>
+    <span class="sep"></span>
+    <button class="tool big" data-tool="fill" aria-label="Fill" aria-pressed="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M4.5 11.5 11 5l7.5 7.5-6.5 6.5a2 2 0 0 1-2.8 0L4.5 14.3a2 2 0 0 1 0-2.8z"/><path d="M9 3.5 11 5"/><path d="M4.6 12.6h13.6" /><path class="dot" d="M20.5 15.5c1 1.6 1.4 2.5 1.4 3.2a1.4 1.4 0 0 1-2.8 0c0-.7.4-1.6 1.4-3.2z" fill="currentColor" stroke="none"/></svg>
     </button>
-    <button class="tool" data-tool="pen" aria-label="Crayon" aria-pressed="false">
-      <svg viewBox="0 0 24 24" fill="none" stroke="#5A4636" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M15.5 4.5l4 4L9 19H5v-4z"/><path d="M13 7l4 4"/><path class="dot" d="M5 15v4h4z" fill="currentColor" stroke="none"/></svg>
+    <button class="tool big" data-tool="pen" aria-label="Crayon" aria-pressed="false">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M15.5 4.5l4 4L9 19H5v-4z"/><path d="M13 7l4 4"/><path class="dot" d="M5 15v4h4z" fill="currentColor" stroke="none"/></svg>
     </button>
-    <button class="tool" data-tool="eraser" aria-label="Eraser" aria-pressed="false">
-      <svg viewBox="0 0 24 24" fill="none" stroke="#5A4636" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M14.5 4.5l5 5-8.5 8.5H6.5l-2-2a2 2 0 0 1 0-2.8z"/><path d="M9.5 9.5l5 5"/><path d="M11 18h8.5"/></svg>
+    <button class="tool big" data-tool="eraser" aria-label="Eraser" aria-pressed="false">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M14.5 4.5l5 5-8.5 8.5H6.5l-2-2a2 2 0 0 1 0-2.8z"/><path d="M9.5 9.5l5 5"/><path d="M11 18h8.5"/></svg>
     </button>
-    <span class="gap"></span>
+    <span class="sep"></span>
     <button class="tool" id="undo" aria-label="Undo" disabled>
-      <svg viewBox="0 0 24 24" fill="none" stroke="#5A4636" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 7 4.5 11.5 9 16"/><path d="M5 11.5h9a5 5 0 0 1 0 10h-2"/></svg>
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 7 4.5 11.5 9 16"/><path d="M5 11.5h9a5 5 0 0 1 0 10h-2"/></svg>
     </button>
     <button class="tool" id="clear" aria-label="Start over">
-      <svg viewBox="0 0 24 24" fill="none" stroke="#5A4636" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 7h15"/><path d="M9.5 7V4.5h5V7"/><path d="M6.5 7l1 13h9l1-13"/></svg>
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 7h15"/><path d="M9.5 7V4.5h5V7"/><path d="M6.5 7l1 13h9l1-13"/></svg>
     </button>
     <button class="tool" id="save" aria-label="Save picture">
-      <svg viewBox="0 0 24 24" fill="none" stroke="#5A4636" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11"/><path d="M7.5 10.5 12 15l4.5-4.5"/><path d="M4.5 16v3a1.5 1.5 0 0 0 1.5 1.5h12a1.5 1.5 0 0 0 1.5-1.5v-3"/></svg>
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11"/><path d="M7.5 10.5 12 15l4.5-4.5"/><path d="M4.5 16v3a1.5 1.5 0 0 0 1.5 1.5h12a1.5 1.5 0 0 0 1.5-1.5v-3"/></svg>
     </button>
   </div>
   <div id="wrap"><div id="board"><canvas id="paint"></canvas><canvas id="lines"></canvas></div></div>
   <div id="colors" role="group" aria-label="Colors"></div>
 </section>
-<div id="toast"></div>
+<div id="toast"><svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
 
 <script>
 (() => {
@@ -378,10 +383,10 @@
     }
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-    toast('Saved ✓');
+    toast();
   });
   let tt = 0;
-  function toast(t) { const el = $('#toast'); el.textContent = t; el.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => el.classList.remove('on'), 1600); }
+  function toast() { const el = $('#toast'); el.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => el.classList.remove('on'), 1600); }
 
   // ---------- 작은 소리 (칠할 때 '뽁') ----------
   let ac = null;
