@@ -200,6 +200,13 @@
   }
   #test-badge[data-status="PASS"] { color: #2E7D4F; }
   #test-badge[data-status="FAIL"] { color: #B3261E; }
+  .sr-only {
+    position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+    overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+  }
+  @media (pointer: coarse) {
+    .round { width: 44px; height: 44px; }
+  }
   #hint {
     margin: 10px 4px 0;
     font-size: 14px;
@@ -247,6 +254,7 @@
       </section>
     </div>
     <div id="test-badge" hidden></div>
+    <div id="live" class="sr-only" role="status" aria-live="polite"></div>
   </div>
   <p id="hint">스페이스바 · ↑ · 화면 탭 = 점프! 물웅덩이와 돌멩이를 넘어보세요.</p>
 </div>
@@ -394,6 +402,7 @@
   const retryBtn = document.getElementById('retry-btn');
   const changeBtn = document.getElementById('change-btn');
   const badge = document.getElementById('test-badge');
+  const liveEl = document.getElementById('live');
 
   // ===== 상태 =====
   let dpr = 1;
@@ -697,6 +706,7 @@
   }
 
   function startGame() {
+    liveEl.textContent = '';
     state = 'playing';
     score = 0;
     setScore();
@@ -718,6 +728,10 @@
     score = 0;
     setScore();
     obstacles = [];
+    drops = [];
+    dust = [];
+    speedLines = [];
+    splashLeft = 0;
     nextGap = 0;
     jumpBuffer = 0;
     showPanel('ready');
@@ -742,6 +756,7 @@
       setBest();
     }
     finalEl.textContent = String(score);
+    liveEl.textContent = '게임 오버. 넘은 장애물 ' + score + '개';
     showPanel('crashed');
     sfxSplash();
     if (TEST_MODE && !testDone) finishTest('FAIL', '충돌 (점수 ' + score + ')');
@@ -983,6 +998,7 @@
   }
 
   window.addEventListener('keydown', e => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (!isJumpKey(e)) return;
     e.preventDefault(); // 페이지 스크롤 방지
     // 포커스된 버튼(카드·다시 하기 등)이 스페이스바로 한 번 더 눌리지 않게 포커스를 뺀다
@@ -997,6 +1013,7 @@
   });
 
   canvas.addEventListener('pointerdown', e => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
     e.preventDefault();
     onAction();
   });
