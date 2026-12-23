@@ -322,6 +322,7 @@ if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
   const root = ROOT;
   navigator.serviceWorker.getRegistrations().then(rs => rs.forEach(r => { if (r.scope !== root && r.scope.startsWith(root) && !r.scope.endsWith('/shared/')) r.unregister(); })).catch(() => {});
   navigator.serviceWorker.register(ROOT + 'sw.js', { scope: ROOT }).catch(() => {});
+  navigator.serviceWorker.ready.then(r => { if (navigator.onLine && r.active) r.active.postMessage('fill'); }).catch(() => {});   // 저장이 덜 된 파일 다시 받기
 }
 
 // 자동 확인용

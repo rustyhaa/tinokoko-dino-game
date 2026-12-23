@@ -1,7 +1,7 @@
 // 티노코코 놀이터 오프라인 저장 (사이트 맨 위에 하나). 한 번 열면 인터넷 없이도 모든 게임이 열린다.
 // 저장된 것을 먼저 보여주고, 인터넷이 되면 뒤에서 새 파일로 바꿔 둔다 (다음에 열 때 반영).
 // VERSION 과 목록은 common/build_games.py 가 만든다.
-const VERSION = 'playground-956486e9b6';
+const VERSION = 'playground-3d6200ea7e';
 const PRECACHE = [
  "./",
  "./index.html",
@@ -71,7 +71,24 @@ const PRECACHE = [
  "./shared/voice/b08.mp3",
  "./shared/voice/b09.mp3",
  "./shared/voice/b10.mp3",
+ "./shared/voice/b100.mp3",
+ "./shared/voice/b101.mp3",
+ "./shared/voice/b102.mp3",
+ "./shared/voice/b103.mp3",
+ "./shared/voice/b104.mp3",
+ "./shared/voice/b105.mp3",
+ "./shared/voice/b106.mp3",
+ "./shared/voice/b107.mp3",
+ "./shared/voice/b108.mp3",
+ "./shared/voice/b109.mp3",
  "./shared/voice/b11.mp3",
+ "./shared/voice/b110.mp3",
+ "./shared/voice/b111.mp3",
+ "./shared/voice/b112.mp3",
+ "./shared/voice/b113.mp3",
+ "./shared/voice/b114.mp3",
+ "./shared/voice/b115.mp3",
+ "./shared/voice/b116.mp3",
  "./shared/voice/b12.mp3",
  "./shared/voice/b13.mp3",
  "./shared/voice/b14.mp3",
@@ -130,6 +147,36 @@ const PRECACHE = [
  "./shared/voice/b67.mp3",
  "./shared/voice/b68.mp3",
  "./shared/voice/b69.mp3",
+ "./shared/voice/b70.mp3",
+ "./shared/voice/b71.mp3",
+ "./shared/voice/b72.mp3",
+ "./shared/voice/b73.mp3",
+ "./shared/voice/b74.mp3",
+ "./shared/voice/b75.mp3",
+ "./shared/voice/b76.mp3",
+ "./shared/voice/b77.mp3",
+ "./shared/voice/b78.mp3",
+ "./shared/voice/b79.mp3",
+ "./shared/voice/b80.mp3",
+ "./shared/voice/b81.mp3",
+ "./shared/voice/b82.mp3",
+ "./shared/voice/b83.mp3",
+ "./shared/voice/b84.mp3",
+ "./shared/voice/b85.mp3",
+ "./shared/voice/b86.mp3",
+ "./shared/voice/b87.mp3",
+ "./shared/voice/b88.mp3",
+ "./shared/voice/b89.mp3",
+ "./shared/voice/b90.mp3",
+ "./shared/voice/b91.mp3",
+ "./shared/voice/b92.mp3",
+ "./shared/voice/b93.mp3",
+ "./shared/voice/b94.mp3",
+ "./shared/voice/b95.mp3",
+ "./shared/voice/b96.mp3",
+ "./shared/voice/b97.mp3",
+ "./shared/voice/b98.mp3",
+ "./shared/voice/b99.mp3",
  "./shared/voice/c01.mp3",
  "./shared/voice/c02.mp3",
  "./shared/voice/c03.mp3",
@@ -519,19 +566,32 @@ const PRECACHE = [
  "./coloring/pages/tino.png",
  "./coloring/pages/coco.png"
 ];
+// 저장 목록에서 빠진 파일만 받음. 한꺼번에 8개씩, 못 받은 것은 다음 기회에 다시 (첫 설치 중 인터넷이 끊겨도 언젠가 다 채워짐)
+//  cache: 'no-cache' = 배포 직후 브라우저에 남은 옛 파일이 새 버전에 섞이지 않게 서버에 확인
+let filling = null;
+const fill = () => filling = filling || (async () => {
+  const c = await caches.open(VERSION), have = new Set((await c.keys()).map(r => r.url));
+  const todo = PRECACHE.map(u => new URL(u, self.registration.scope).href).filter(u => !have.has(u)); let left = todo.length;
+  await Promise.all(Array.from({ length: 8 }, async () => {
+    while (todo.length) { const u = todo.shift(); try { await c.add(new Request(u, { cache: 'no-cache' })); left--; } catch (e) {} }
+  }));
+  return left === 0;
+})().finally(() => { filling = null; });
+// 옛 버전 저장은 새 버전이 다 채워진 뒤에만 지움
+const tidy = () => caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('playground-') && k !== VERSION).map(k => caches.delete(k))));
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(VERSION).then(c => Promise.allSettled(PRECACHE.map(u => c.add(u)))).then(() => self.skipWaiting()));
+  e.waitUntil(fill().then(full => full || fill()).then(() => self.skipWaiting()));
 });
-self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('playground-') && k !== VERSION).map(k => caches.delete(k))))
-    .then(() => self.clients.claim()));
-});
+self.addEventListener('activate', e => { e.waitUntil(self.clients.claim()); });
+// 화면(games/index.html, shared/frame.js)이 열릴 때마다 'fill' 을 보냄 → 빠진 파일 다시 받기(retry)
+self.addEventListener('message', e => { if (e.data === 'fill') e.waitUntil(fill().then(full => full && tidy())); });
 self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
   e.respondWith(caches.open(VERSION).then(async c => {
     const hit = await c.match(req, { ignoreSearch: true });
-    const net = fetch(req).then(res => { if (res && res.ok && res.type === 'basic') c.put(req, res.clone()); return res; }).catch(() => hit);
+    const net = fetch(req).then(res => { if (res && res.status === 200 && res.type === 'basic') c.put(req, res.clone()); return res; })
+      .catch(async () => hit || await caches.match(req, { ignoreSearch: true }) || Response.error());   // 새 버전에 아직 없으면 옛 버전이라도
     return hit || net;
   }));
 });
