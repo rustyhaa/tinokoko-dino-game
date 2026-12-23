@@ -1,7 +1,7 @@
 const { chromium } = require('playwright');
-const OUT = require('path').join(__dirname, 'shots') + '/';
-const B = 'http://localhost:8772/';
+const { serve, games: allGames, ok, end, OUT } = require('./_kit');
 (async () => {
+  const B = await serve();
   const b = await chromium.launch(); const R = {};
   for (const [name, dev] of [['runnerPhone', { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }], ['runnerTab', { viewport: { width: 1024, height: 768 }, isMobile: true, hasTouch: true }]]) {
     const ctx = await b.newContext(dev); const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(String(e)));
@@ -31,5 +31,7 @@ const B = 'http://localhost:8772/';
     await p.touchscreen.tap(hb.x, hb.y); await p.waitForURL(/\/games\/$/, { timeout: 4000 }).then(() => R.bathTapHome = 'games').catch(() => R.bathTapHome = 'stayed');
     R.bathErrs = errs; await ctx.close();
   }
-  console.log(JSON.stringify(R)); await b.close();
+  await b.close();
+  for (const n of ['runnerPhone', 'runnerTab']) { ok(n + ' 집 버튼이 안 가려짐', R[n + 'homeTopEl'] === 'tkhome', R); ok(n + ' 집 버튼 → 놀이터', R[n + 'tapHome'] === 'games', R); ok(n + ' 오류 없음', !R[n + 'errs'].length, R); }
+  ok('예전 달리기 조작', R.runnerKeysOk, R.runnerErrs); ok('게임 집 버튼 → 놀이터', R.bathTapHome === 'games' && !R.bathErrs.length, R); end();
 })();

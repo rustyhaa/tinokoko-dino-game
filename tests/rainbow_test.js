@@ -1,14 +1,14 @@
 const { chromium } = require('playwright');
-const OUT = require('path').join(__dirname, 'shots') + '/';
-const URL = 'file:///root/workspace/tinokoko-new-game/index.html';
+const { serve, games: allGames, ok, end, OUT } = require('./_kit');
 (async () => {
+  const URL = await serve() + 'rainbow-bubbles/';
   const browser = await chromium.launch();
   const res = {};
   for (const cfg of [
     { name: 'desk', viewport: { width: 1280, height: 720 } },
     { name: 'mob', viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 },
     { name: 'tab', viewport: { width: 1024, height: 768 }, isMobile: true, hasTouch: true },
-  ]) {
+  ].filter(c => !process.env.VIEW || c.name === process.env.VIEW)) {
     const ctx = await browser.newContext(cfg);
     const page = await ctx.newPage();
     const errs = [];
@@ -56,8 +56,8 @@ const URL = 'file:///root/workspace/tinokoko-new-game/index.html';
     await page.waitForTimeout(10000);
     const fin = await page.evaluate(() => ({ party: +__tk.party.toFixed(2), lit: __tk.flags.filter(Boolean).length, parties: __tk.parties, pops: __tk.pops, audio: __tk.audio, bubbles: __tk.bubbles.length }));
     await page.screenshot({ path: OUT + 'v2_' + cfg.name + '_5_idle.png' });
-    console.log(cfg.name, JSON.stringify({ dragPops, ...fin, errs }));
+    ok(cfg.name + ' 무지개 완성', fin.parties >= 1, fin); ok(cfg.name + ' 방치해도 방울이 나옴', fin.bubbles > 0, fin); if (cfg.hasTouch) ok(cfg.name + ' 끌어서 터뜨리기', dragPops >= 1, { dragPops }); ok(cfg.name + ' 오류 없음', !errs.length, errs);
     await ctx.close();
   }
-  await browser.close();
+  await browser.close(); end();
 })();

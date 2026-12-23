@@ -1,7 +1,7 @@
 const { chromium } = require('playwright');
-const OUT = require('path').join(__dirname, 'shots') + '/';
-const B = 'http://localhost:8770/';
+const { serve, games: allGames, ok, end, OUT } = require('./_kit');
 (async () => {
+  const B = await serve();
   const b = await chromium.launch({ args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', '--autoplay-policy=no-user-gesture-required'] });
   const ctx = await b.newContext({ viewport: { width: 820, height: 1180 }, isMobile: true, hasTouch: true, permissions: ['microphone'] });
   const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(String(e)));
@@ -42,6 +42,9 @@ const B = 'http://localhost:8770/';
   await p.goto(B + 'games/'); await p.click('#gear'); await p.click('#todayBox summary'); await p.waitForTimeout(300);
   R.today = (await p.textContent('#todayList')).slice(0, 160);
   R.errs = errs;
-  console.log(JSON.stringify(R, null, 1));
-  await b.close();
+  await b.close(); const c = JSON.parse(R.cfg);
+  ok('이름·단계·이번 주 글자 저장', c.names.join() === '하늘,바다' && c.stage === 1 && c.focus.join('') === 'ㅎㅂ', c);
+  ok('녹음', /하늘.*녹음했어요/.test(R.recState), R.recState); ok('녹음이 게임에서도 보임', R.voicesInGame.includes('하늘')); ok('아이 이름이 단어로', R.wordsHasChild.join() === '하늘,바다', R.wordsHasChild);
+  ok('자음 짝꿍 1단계 그림·3단계 자음', R.shapesStage1 === 'word' && R.shapesStage3 === 'jamo', [R.shapesStage1, R.shapesStage3]);
+  ok('이번 주 글자가 절반 넘게', (R.focusPick['ㅎ'] || 0) + (R.focusPick['ㅂ'] || 0) > 150, R.focusPick); ok('오늘 본 글자 기록', /ㅎ ×/.test(R.today), R.today); ok('오류 없음', !errs.length, errs); end();
 })();

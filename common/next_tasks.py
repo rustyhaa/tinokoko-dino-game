@@ -15,6 +15,7 @@ def git(*a): return subprocess.run(['git', *a], capture_output=True, text=True).
 
 todo, wait, done = [], [], []
 def task(name, evidence, plan, state):   # state: 할 일 / 기다림 / 끝남
+    if state == '끝남': evidence, plan = '확인함', ''
     {'할 일': todo, '기다림': wait, '끝남': done}[state].append((name, evidence, plan))
 
 hj, sw, man = read('shared/hangul.js'), read('sw.js'), json.loads(read('shared/voice/manifest.json'))
@@ -39,10 +40,7 @@ silent = 'Promise.allSettled(PRECACHE' in sw and 'retry' not in sw
 n = len(re.findall(r'\.(?:mp3|png|webp|js|html|woff2|json|webmanifest)["\']', sw))
 task('비행기 모드에서 빠지는 파일 막기', f'첫 설치 때 파일 {n}개 중 일부를 못 받아도 그대로 설치 완료로 처리함. 인터넷이 될 때 그 파일을 쓰는 게임을 열어야만 채워짐', '빠진 파일을 다음 실행 때 다시 받기(retry), 일부러 끊어서 확인', '할 일' if silent else '끝남')
 
-# 4. 가족 단어
-fam = ['할머니', '할아버지', '이모', '삼촌', '고모']
-have = [w for w in fam if f"['{w}'" in hj]
-task('가족 단어 켜기', f"지금 가족 단어는 엄마·아빠뿐. 사전에 없는 단어 {len(fam) - len(have)}개: " + ', '.join(w for w in fam if w not in have), '부모 설정에 켜기 단추를 만들고 부모 녹음도 되게 하기. 기본 목소리는 뮤즈에게 부탁', '끝남' if len(have) == len(fam) else '할 일')
+# 4. 가족 단어(할머니·이모 등)는 하지 않기로 함 (2026-12-23 본인 결정). 다시 제안하지 않는다
 
 # 5. 받침 맛보기 (docs/next-plan.md B-5)
 stages = sorted(set(re.findall(r'data-v="(\d)"', re.search(r'id="stageSeg".*?</div>', read('games/index.html'), re.S).group(0))))

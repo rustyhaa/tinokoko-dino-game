@@ -101,19 +101,32 @@ ROOT_SW = """// 티노코코 놀이터 오프라인 저장 (사이트 맨 위에
 // VERSION 과 목록은 common/build_games.py 가 만든다.
 const VERSION = '{version}';
 const PRECACHE = {precache};
+// 저장 목록에서 빠진 파일만 받음. 한꺼번에 8개씩, 못 받은 것은 다음 기회에 다시 (첫 설치 중 인터넷이 끊겨도 언젠가 다 채워짐)
+//  cache: 'no-cache' = 배포 직후 브라우저에 남은 옛 파일이 새 버전에 섞이지 않게 서버에 확인
+let filling = null;
+const fill = () => filling = filling || (async () => {{
+  const c = await caches.open(VERSION), have = new Set((await c.keys()).map(r => r.url));
+  const todo = PRECACHE.map(u => new URL(u, self.registration.scope).href).filter(u => !have.has(u)); let left = todo.length;
+  await Promise.all(Array.from({{ length: 8 }}, async () => {{
+    while (todo.length) {{ const u = todo.shift(); try {{ await c.add(new Request(u, {{ cache: 'no-cache' }})); left--; }} catch (e) {{}} }}
+  }}));
+  return left === 0;
+}})().finally(() => {{ filling = null; }});
+// 옛 버전 저장은 새 버전이 다 채워진 뒤에만 지움
+const tidy = () => caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('playground-') && k !== VERSION).map(k => caches.delete(k))));
 self.addEventListener('install', e => {{
-  e.waitUntil(caches.open(VERSION).then(c => Promise.allSettled(PRECACHE.map(u => c.add(u)))).then(() => self.skipWaiting()));
+  e.waitUntil(fill().then(full => full || fill()).then(() => self.skipWaiting()));
 }});
-self.addEventListener('activate', e => {{
-  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('playground-') && k !== VERSION).map(k => caches.delete(k))))
-    .then(() => self.clients.claim()));
-}});
+self.addEventListener('activate', e => {{ e.waitUntil(self.clients.claim()); }});
+// 화면(games/index.html, shared/frame.js)이 열릴 때마다 'fill' 을 보냄 → 빠진 파일 다시 받기(retry)
+self.addEventListener('message', e => {{ if (e.data === 'fill') e.waitUntil(fill().then(full => full && tidy())); }});
 self.addEventListener('fetch', e => {{
   const req = e.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
   e.respondWith(caches.open(VERSION).then(async c => {{
     const hit = await c.match(req, {{ ignoreSearch: true }});
-    const net = fetch(req).then(res => {{ if (res && res.ok && res.type === 'basic') c.put(req, res.clone()); return res; }}).catch(() => hit);
+    const net = fetch(req).then(res => {{ if (res && res.status === 200 && res.type === 'basic') c.put(req, res.clone()); return res; }})
+      .catch(async () => hit || await caches.match(req, {{ ignoreSearch: true }}) || Response.error());   // 새 버전에 아직 없으면 옛 버전이라도
     return hit || net;
   }}));
 }});

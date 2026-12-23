@@ -63,3 +63,10 @@
 - `common/deploy_pages.sh` 가 이제 `coloring/` 도 함께 옮김.
 - 테스트: `node tests/words_test.js`(약 10초, 서버 자동). `play.js` 는 `VIEW=land|port` 로 나눠 돌릴 수 있음.
 - 빌드 주의: 새로 clone 하면 첫 빌드가 그림을 다시 압축해 2분 넘게 걸림.
+
+## 2026-12-23 테스트·오프라인·음성 47개 (브랜치 claude/busy-mendel-xmba0y, 배포 전)
+- 테스트: `node tests/run_all.js` 한 줄(38조각, 약 6분). 서버·경로는 `tests/_kit.js` 가 처리하고 합격/실패를 가린다. 게임 목록은 build_games.py 에서 읽는다.
+- 오프라인 저장(`sw.js`): 화면을 열 때마다 빠진 파일만 다시 받는다('fill' 메시지). 옛 버전 저장은 새 버전이 다 채워진 뒤 지운다.
+- 낱글자 음성 47개 추가: 당근·딸기·호박·튤립 등이 달리기·발자국 길·실로폰·가나다 방울에도 나온다. 들어 볼 글자는 `docs/voice-todo.md`.
+- 가족 단어(할머니·이모 등)는 하지 않기로 함(본인 결정).
+- 할 일 찾기: `python3 common/next_tasks.py`. 빌드는 build_games.py 를 고치면 그림을 다시 압축해 2~3분 걸린다. 중간에 끊으면 그림이 깨질 수 있다.

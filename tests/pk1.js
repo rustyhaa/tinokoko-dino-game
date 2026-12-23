@@ -1,7 +1,7 @@
 const { chromium } = require('playwright');
-const OUT = require('path').join(__dirname, 'shots') + '/';
-const URL = 'file:///home/user/tinokoko-dino-game/peekaboo/index.html';
+const { serve, games: allGames, ok, end, OUT } = require('./_kit');
 (async () => {
+  const URL = await serve() + 'peekaboo/';
   const b = await chromium.launch(); const R = {};
   for (const cfg of [{ name: 'land', viewport: { width: 1280, height: 720 } }, { name: 'port', viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }]) {
     const ctx = await b.newContext(cfg); const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(String(e)));
@@ -16,7 +16,7 @@ const URL = 'file:///home/user/tinokoko-dino-game/peekaboo/index.html';
     await tap(fr.x, fr.y); await p.waitForTimeout(450);
     await p.screenshot({ path: OUT + `pk_${cfg.name}_3_friend.png` });
     r.friendOpened = await p.evaluate(() => __pk.objs.filter(o => o.st === 'hold').map(o => o.content));
-    await p.waitForTimeout(2200);
+    await p.waitForFunction(() => __pk.objs.every(o => o.st === 'idle'), null, { timeout: 7000 }).catch(() => {});   /* 이름을 다 읽고 닫힘 (4초 안팎) */
     r.friendClosedAgain = await p.evaluate(() => __pk.objs.every(o => o.content === 'tino' || o.content === 'coco' || o.st === 'idle'));
     // 힌트
     await p.evaluate(() => __pk.hintNow()); await p.waitForTimeout(1200);
@@ -45,5 +45,7 @@ const URL = 'file:///home/user/tinokoko-dino-game/peekaboo/index.html';
     if (!cfg.hasTouch) { await p.waitForTimeout(500); for (let i = 0; i < 8; i++) { await p.keyboard.press('a'); await p.waitForTimeout(400); } r.keyboardOpened = await p.evaluate(() => __pk.objs.filter(o => o.st !== 'idle').length); }
     r.audio = await p.evaluate(() => __pk.audio); r.errs = errs; R[cfg.name] = r; await ctx.close();
   }
-  console.log(JSON.stringify(R)); await b.close();
+  await b.close();
+  for (const [n, r] of Object.entries(R)) { ok(n + ' 친구가 나왔다 숨음', r.friendOpened.length === 1 && r.friendClosedAgain, r); ok(n + ' 둘 다 찾으면 축하', r.foundAfterTino === 1 && r.phaseAfterBoth === 'party', r); ok(n + ' 세 장면 순환', /^forest/.test(r.sceneNext) && r.third === 'night' && r.loopBack === 'beach', r); ok(n + ' 오류 없음', !r.errs.length, r.errs); }
+  end();
 })();

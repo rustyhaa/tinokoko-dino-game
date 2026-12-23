@@ -431,6 +431,8 @@ if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
   const root = new URL('../', location.href).href;
   navigator.serviceWorker.getRegistrations().then(rs => rs.forEach(r => { if (r.scope !== root && r.scope.startsWith(root)) r.unregister(); })).catch(() => {});
   navigator.serviceWorker.register('../sw.js', { scope: '../' }).then(r => r.update()).catch(() => {});
+  const fill = () => navigator.serviceWorker.ready.then(r => { if (navigator.onLine && r.active) r.active.postMessage('fill'); }).catch(() => {});   // 저장이 덜 된 파일 다시 받기
+  fill(); addEventListener('online', fill);
   // 새 버전을 받아 바뀌면(처음 설치 말고) 작은 띠: 다시 열면 새 게임·수정이 바로 보임
   const had = !!navigator.serviceWorker.controller;
   navigator.serviceWorker.addEventListener('controllerchange', () => {
