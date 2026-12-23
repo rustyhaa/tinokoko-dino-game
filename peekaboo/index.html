@@ -171,7 +171,7 @@ function buildScene() {
   const sc = SCENES[sceneIdx];
   const types = sc.objs.slice().sort(() => Math.random() - 0.5);
   // 물건 뒤: 티노·코코 + 그림 단어 넷 (이번 주 글자로 시작하는 단어가 더 자주)
-  const contents = ['tino', 'coco', ...HG.pick(4, { pic: true, cat: ['animal', 'food', 'thing'] }).map(o => o.w)].sort(() => Math.random() - 0.5);
+  const contents = ['tino', 'coco', ...HG.pick(4, { pic: true, cat: ['animal', 'food', 'thing'], treat: true }).map(o => o.w)].sort(() => Math.random() - 0.5);
   objs = types.map((type, i) => ({ type, content: contents[i], st: 'idle', t: 0, open: 0, wig: 0, jx: rand(-1, 1), hint: 0 }));
   found = 0; parts = [];
   layout();

@@ -23,9 +23,9 @@ const balloonY = () => gy - th * 1.35;   // 점프하면 닿는 높이
 const jumpV = () => Math.sqrt(2 * 2400 * U * th * 1.05);
 function newWord() {
   const stage = HG.cfg().stage, maxLen = stage <= 1 ? 2 : 3;
-  const fav = HG.favWords().filter(w => [...w].length >= 2 && [...w].length <= maxLen && w !== lastWord && HG.hasPic(w));
-  const pool = HG.pick(12, { pic: true, exclude: [lastWord] }).filter(o => o.syl.length >= 2 && o.syl.length <= maxLen);
-  const w = (fav.length && wordsDone % 2 === 0 ? HG.word(TK.pick(fav)) : pool[0]) || HG.word('나비');
+  const fav = HG.favWords().filter(w => [...w].length >= 2 && [...w].length <= maxLen && w !== lastWord && HG.hasPic(w) && HG.isEasy(w) && HG.isVoiced(w));
+  const pool = HG.pick(12, { pic: true, voiced: true, exclude: [lastWord] }).filter(o => o.syl.length >= 2 && o.syl.length <= maxLen);
+  const w = (fav.length && wordsDone % (HG.weekWords().length ? 4 : 2) === 0 ? HG.word(TK.pick(fav)) : pool[0]) || HG.word('나비');
   word = w; lastWord = w.w; got = w.syl.map(() => false); queue = w.syl.map((_, i) => i); spawnT = 0.8;
 }
 function spawnBalloon(si) {

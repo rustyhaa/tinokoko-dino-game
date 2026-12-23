@@ -70,7 +70,7 @@ const HG = window.H;   // 한글 모듈 (이 파일 안의 H 는 화면 높이)
 function pickSyl() {
   if (HG.cfg().stage >= 3) return HG.GANA.slice();
   const out = [];
-  ['티노', '코코'].concat(HG.pick(14).map(o => o.w)).forEach(w => [...w].forEach(c => { if (out.length < 7 && !out.includes(c)) out.push(c); }));
+  ['티노', '코코'].concat(HG.pick(14, { voiced: true }).map(o => o.w)).forEach(w => [...w].forEach(c => { if (out.length < 7 && !out.includes(c)) out.push(c); }));
   return out;
 }
 let SYL = pickSyl();

@@ -276,7 +276,7 @@ function drawFriendAt(f) {
   ctx.save(); ctx.translate(f.x, f.y - hop); ctx.rotate(wg); ctx.scale(sc, sc);
   if (f.st !== 'seated') { ell(0, 0, boat.fh * 0.4, boat.fh * 0.08); ctx.fillStyle = 'rgba(0,0,0,.12)'; ctx.fill(); }
   HG.drawPic(ctx, f.kind, boat.fh);
-  if (f.st !== 'seated') HG.drawTag(ctx, f.kind, 0, boat.fh * 0.3, boat.fh * 0.22, { hi: HG.hi(f.kind) });   // 이름표
+  if (f.st !== 'seated') HG.drawTag(ctx, f.kind, 0, boat.fh * 0.34, boat.fh * ([...f.kind].length > 4 ? 0.22 : 0.3), { hi: HG.hi(f.kind) });   // 이름표
   ctx.restore();
 }
 

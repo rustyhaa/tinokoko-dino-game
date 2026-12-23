@@ -20,7 +20,7 @@ try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } ca
 
 // ---------- 부모 설정 ----------
 // stage 1: 듣고 보기 / 2: + 자음 모양 (기본) / 3: + 가나다
-const DEF = { names: ['', ''], stage: 2, focus: [], fav: ['공룡', '고래'] };   // fav: 아이가 좋아하는 것 (켜 두면 관련 단어가 3배 자주)
+const DEF = { names: ['', ''], stage: 2, focus: [], fav: ['공룡', '고래'], long: false };   // fav: 아이가 좋아하는 것 (켜 두면 관련 단어가 3배 자주)
 H.cfg = () => { try { return Object.assign({}, DEF, JSON.parse(localStorage.getItem('tk-hangul') || '{}')); } catch (e) { return Object.assign({}, DEF); } };
 H.saveCfg = c => { try { localStorage.setItem('tk-hangul', JSON.stringify(c)); } catch (e) {} };
 
@@ -102,20 +102,52 @@ H.words = () => {
   return names.map(w => ({ w, cat: 'name', syl: [...w], cho: H.cho(w), child: true })).concat(H.WORDS);
 };
 H.word = w => H.words().find(o => o.w === w) || { w, cat: 'thing', syl: [...w], cho: H.cho(w) };
-// 단어 n개 고르기: 이번 주 글자로 시작하는 단어는 3배, 아이 이름은 2배 자주
-H.pick = (n, o = {}) => {
-  const f = H.cfg().focus || [], fav = H.favWords();
-  let pool = H.words().filter(x => (!o.cat || [].concat(o.cat).includes(x.cat)) && !(o.exclude || []).includes(x.w) && (!o.pic || H.hasPic(x.w)));
+// ---------- 쉬운 단어 먼저 ----------
+// 글자를 배우는 놀이는 짧은 단어만 냄. 1단계: 두 글자까지·받침 없음 / 2·3단계: 세 글자까지. 아이 이름과 공룡·고래는 늘 나옴.
+//  긴 공룡·고래 이름은 그림책(book)·만나기(meet)에서. 부모가 '긴 이름도 섞기'(cfg.long)를 켜면 예전처럼 전부 나옴
+const hasBatchim = c => { const k = c.charCodeAt(0) - 0xAC00; return k >= 0 && k <= 11171 && k % 28 > 0; };
+H.isEasy = w => {
+  const c = H.cfg(); if (c.long || w === '공룡' || w === '고래' || (c.names || []).includes(w)) return true;
+  return c.stage <= 1 ? [...w].length <= 2 && ![...w].some(hasBatchim) : [...w].length <= 3;
+};
+// 낱글자 음성 파일이 있는 음절 (build_games.py 가 manifest.json 에서 써 넣음). 글자를 하나씩 읽는 놀이가 목소리를 섞지 않게
+const VOICED = new Set(/*SYL*/["가", "각", "개", "거", "게", "고", "공", "과", "구", "기", "끼", "나", "노", "다", "대", "도", "돈", "돌", "등", "디", "라", "래", "로", "룡", "루", "리", "마", "모", "무", "미", "바", "벌", "범", "벨", "별", "브", "비", "빠", "사", "스", "아", "안", "엄", "오", "왕", "우", "유", "이", "일", "자", "즈", "지", "차", "치", "케", "코", "키", "킬", "테", "토", "톱", "트", "티", "파", "포", "프", "피", "하", "해", "향", "혹"]/*ENDSYL*/);
+H.isVoiced = w => (H.cfg().names || []).includes(w) || [...w].every(c => VOICED.has(c) || H.voices.has(c));
+// 이번 주 단어: 고른 자음으로 시작하는 쉬운 단어 최대 5개. 한 주 동안 같은 단어가 여러 놀이에 되풀이되고, 주가 바뀌면 새로 섞임
+H.weekWords = () => {
+  const f = H.cfg().focus || []; if (!f.length) return [];
+  const wk = Math.floor((Date.now() / 864e5 + 3) / 7), hash = s => [...(s + wk)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
+  const by = f.map(j => H.words().filter(x => x.cho === j && x.cat !== 'name' && H.isEasy(x.w) && H.hasPic(x.w)).map(x => x.w).sort((a, b) => hash(a) - hash(b)));
   const out = [];
+  for (let i = 0; i < 5; i++) by.forEach(l => { if (l[i] && out.length < 5) out.push(l[i]); });   // 자음마다 돌아가며 하나씩
+  return out;
+};
+// 단어 n개 고르기: 절반쯤은 이번 주 단어, 나머지는 섞어서 (아이 이름 2배, 좋아하는 것 3배)
+//  o.voiced: 낱글자 음성이 다 있는 단어만 / o.treat: 긴 이름 공룡·고래를 한 친구만 끼워 줌 (그림이 주인공인 놀이용)
+H.pick = (n, o = {}) => {
+  const f = H.cfg().focus || [], fav = H.favWords(), wk = H.weekWords();
+  const fit = x => (!o.cat || [].concat(o.cat).includes(x.cat)) && !(o.exclude || []).includes(x.w) && (!o.pic || H.hasPic(x.w));
+  const all = H.words().filter(fit);
+  let pool = all.filter(x => H.isEasy(x.w) && (!o.voiced || H.isVoiced(x.w)));
+  if (pool.length < n) pool = all.slice();   // 모자라면 예전처럼 전부에서
+  const out = []; let quota = Math.ceil(n / 2);
   while (out.length < n && pool.length) {
-    const wts = pool.map(x => (f.includes(x.cho) ? 3 : 1) * (x.child ? 2 : 1) * (fav.includes(x.w) ? 3 : 1));
+    const wp = quota > 0 && Math.random() < 0.6 ? pool.filter(x => wk.includes(x.w)) : [];
+    const from = wp.length ? wp : pool; if (wp.length) quota--;
+    const wts = from.map(x => (f.includes(x.cho) ? 3 : 1) * (x.child ? 2 : 1) * (fav.includes(x.w) ? 3 : 1));
     let r = Math.random() * wts.reduce((a, b) => a + b, 0), i = 0;
-    while (r > wts[i]) r -= wts[i++];
-    out.push(pool[i]); pool = pool.filter((_, k) => k !== i);
+    while (i < wts.length - 1 && r > wts[i]) r -= wts[i++];
+    const got = from[i]; out.push(got); pool = pool.filter(x => x !== got);
   }
+  if (o.treat && out.length > 1) { const long = all.filter(x => fav.includes(x.w) && !H.isEasy(x.w)); if (long.length) out[out.length - 1] = long[(Math.random() * long.length) | 0]; }
   H.preload(out); return out;
 };
-H.example = j => { const fav = H.favWords(), c = H.WORDS.filter(x => x.cho === j && x.cat !== 'name').sort((a, b) => fav.includes(b.w) - fav.includes(a.w)); return (c.length ? c : H.WORDS.filter(x => x.cho === j))[0] || { w: '', syl: [] }; };   // 좋아하는 것(공룡·고래)을 먼저
+// 자음의 보기 단어: 쉬운 것 먼저, 그중 좋아하는 것(공룡·고래) 먼저
+H.example = j => {
+  const fav = H.favWords(), score = x => (H.isEasy(x.w) ? 2 : 0) + (fav.includes(x.w) ? 1 : 0), all = H.WORDS.filter(x => x.cho === j);
+  const c = all.filter(x => x.cat !== 'name').sort((a, b) => score(b) - score(a));
+  return (c.length ? c : all)[0] || { w: '', syl: [] };
+};
 // 친구 그림 종류 → 이름
 H.FRIEND_NAME = { crab: '게', fish: '물고기', starfish: '불가사리', jelly: '해파리', bunny: '토끼', frog: '개구리', chick: '병아리', butterfly: '나비', owl: '부엉이', skystar: '별' };
 
@@ -385,22 +417,24 @@ H.saySyl = s => { H.log('s', s); if (!muted() && !play(s, () => tts(s))) tts(s);
 
 // ---------- 부모 녹음 (IndexedDB, 이 기기에만) ----------
 let dbp = null;
+H.recs = new Set();         // 부모가 직접 녹음한 글자 (기본 음성과 구분)
+const BUNDLE = new Map();   // 기본 음성 주소: 녹음을 지우면 이것으로 돌아감
 function db() {
   if (dbp) return dbp;
   dbp = new Promise((res, rej) => { try { const r = indexedDB.open('tk-voice', 1); r.onupgradeneeded = () => r.result.createObjectStore('clips'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); } catch (e) { rej(e); } });
   return dbp;
 }
 const tx = (mode, fn) => db().then(d => new Promise((res, rej) => { const t = d.transaction('clips', mode), st = t.objectStore('clips'); const out = fn(st); t.oncomplete = () => res(out && out.result); t.onerror = () => rej(t.error); }));
-H.recLoad = () => db().then(d => new Promise(res => { const t = d.transaction('clips', 'readonly'), st = t.objectStore('clips'), req = st.openCursor(); req.onsuccess = () => { const c = req.result; if (c) { H.voices.set(c.key, URL.createObjectURL(c.value)); c.continue(); } else res(H.voices); }; req.onerror = () => res(H.voices); })).catch(() => H.voices);
-H.recSave = (key, blob) => tx('readwrite', st => st.put(blob, key)).then(() => { H.voices.set(key, URL.createObjectURL(blob)); });
-H.recDel = key => tx('readwrite', st => st.delete(key)).then(() => { H.voices.delete(key); });
+H.recLoad = () => db().then(d => new Promise(res => { const t = d.transaction('clips', 'readonly'), st = t.objectStore('clips'), req = st.openCursor(); req.onsuccess = () => { const c = req.result; if (c) { H.recs.add(c.key); H.voices.set(c.key, URL.createObjectURL(c.value)); c.continue(); } else res(H.voices); }; req.onerror = () => res(H.voices); })).catch(() => H.voices);
+H.recSave = (key, blob) => tx('readwrite', st => st.put(blob, key)).then(() => { H.recs.add(key); H.voices.set(key, URL.createObjectURL(blob)); });
+H.recDel = key => tx('readwrite', st => st.delete(key)).then(() => { H.recs.delete(key); if (BUNDLE.has(key)) H.voices.set(key, BUNDLE.get(key)); else H.voices.delete(key); });
 H.recLoad();
 // 번들 음성 (ElevenLabs Sohyun, shared/voice/): 부모 녹음이 없는 항목만 채운다.
 //  부모 녹음(recLoad/recSave)은 항상 덮어쓰므로 녹음이 언제나 우선한다.
 try {
   fetch(new URL('voice/manifest.json', SHARED).href).then(r => r.ok ? r.json() : null).then(m => {
     if (!m) return;
-    Object.keys(m).forEach(k => { if (!H.voices.has(k)) H.voices.set(k, new URL('voice/' + m[k], SHARED).href); });
+    Object.keys(m).forEach(k => { const u = new URL('voice/' + m[k], SHARED).href; BUNDLE.set(k, u); if (!H.voices.has(k)) H.voices.set(k, u); });
   }).catch(() => {});
 } catch (e) {}
 

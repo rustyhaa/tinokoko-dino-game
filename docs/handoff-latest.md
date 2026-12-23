@@ -53,3 +53,13 @@
 - 정원·목욕·이름 방울 손그림 연결 (sheet8·9, bgsheet3). H.drawObj(o_ 물건). 새 단어 딸기·당근·호박·튤립·해바라기·벌.
 - 고도화 1차: TK.flash(판 전환)·TK.wordPop(단어 완성)·TK.twin hop 찌그러짐. 실로폰 따라 치기(학교종), 자음 짝꿍 그림 크게 튀어나오기. 예전 게임 2개는 놀이터 '예전 게임' 카드로.
 - 동작 16(TK.twin 새 자세 clap·cheer·point·wow·splash·sniff·thumb·sleep, TK.partyPose)·부품(풍선·깃발·결승선·악기·음표·별·글자판·이름표 3분할·하트) 적용. 발자국(o_foot)·실로폰(o_xylo)·잠(sleep)은 아직 안 씀.
+
+## 2026-12-23 쉬운 단어·되풀이·녹음 (브랜치 claude/busy-mendel-xmba0y, 배포 전)
+- `H.pick` 이 짧은 단어만 냄(`H.isEasy`: 1단계 두 글자까지·받침 없음, 2·3단계 세 글자까지). 예전엔 5글자 이상이 48%였음. 예외: 부모 설정 '긴 이름도 섞기'(cfg.long), 까꿍은 넷 중 하나만 긴 친구(`treat`), 발자국 길은 네 판에 한 번 긴 이름.
+- `H.weekWords()`: 이번 주 글자로 시작하는 단어 최대 5개를 한 주 동안 고정. `H.pick` 의 절반쯤이 이 단어.
+- 낱글자 음성이 없는 음절은 `voiced: true` 로 피함 (달리기·발자국 길·실로폰·가나다 방울). 목록은 빌드가 `/*SYL*/` 에 써 넣음. 만들 음성: `docs/voice-todo.md`.
+- 녹음: `H.recs` 가 직접 녹음한 것만 셈(전엔 기본 음성까지 197개로 셈). 지우면 기본 음성으로 돌아감. '차례로 녹음하기'(next-plan B-2) 추가.
+- 새 카드 2개: `meet/`(리뉴얼 브랜치에서 가져옴, 공통 틀 `shared/play.js`), `coloring/`(놀이터에서 열 때만 `?from=play` 로 집 버튼). 카드 16개, 가로 1100px 이상은 6칸.
+- `common/deploy_pages.sh` 가 이제 `coloring/` 도 함께 옮김.
+- 테스트: `node tests/words_test.js`(약 10초, 서버 자동). `play.js` 는 `VIEW=land|port` 로 나눠 돌릴 수 있음.
+- 빌드 주의: 새로 clone 하면 첫 빌드가 그림을 다시 압축해 2분 넘게 걸림.

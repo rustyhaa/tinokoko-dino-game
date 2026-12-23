@@ -8,7 +8,7 @@ cd "$(dirname "$0")/.."
 SRC_BRANCH="$(git rev-parse --abbrev-ref HEAD)"
 # 배포할 경로: 공통 파일 + build_games.py 의 게임 목록(GAMES·STANDALONE·THREE_D)에서 자동으로 (새 게임 폴더를 빠뜨리지 않게)
 GAME_DIRS=$(python3 -B -c "import sys; sys.path.insert(0,'common'); import build_games as b; print(' '.join(list(b.GAMES) + b.STANDALONE + b.THREE_D))")
-PATHS=(index.html sw.js shared games common docs $GAME_DIRS)
+PATHS=(index.html sw.js shared games common docs coloring $GAME_DIRS)
 RETIRED=(garden3d)   # 폐기한 게임 폴더: 사이트에서도 지움
 
 python3 common/build_games.py
@@ -31,7 +31,8 @@ git worktree add -q --detach "$WT" origin/gh-pages
   if git diff --cached --quiet; then echo "바뀐 것 없음: 배포 생략"; exit 0; fi
   git commit -q -m "GitHub Pages: ${SRC_BRANCH} $(git rev-parse --short "$SRC_BRANCH") 배포
 
-Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>${DEPLOY_TRAILER:+
+$DEPLOY_TRAILER}"
   for i in 1 2 3 4; do git push -q origin HEAD:gh-pages && break; sleep $((2 ** i)); done
   echo "배포 완료: gh-pages $(git rev-parse --short HEAD)"
 )

@@ -10,7 +10,7 @@ let syls = [];
 function pickSyls() {
   if (HG.cfg().stage >= 3) { syls = HG.GANA.slice(0, 6); return; }
   const out = [];
-  ['티노', '코코'].concat(HG.pick(12).map(o => o.w)).forEach(w => [...w].forEach(c => { if (out.length < 6 && !out.includes(c)) out.push(c); }));
+  ['티노', '코코'].concat(HG.pick(12, { voiced: true }).map(o => o.w)).forEach(w => [...w].forEach(c => { if (out.length < 6 && !out.includes(c)) out.push(c); }));
   syls = out;
 }
 pickSyls();
