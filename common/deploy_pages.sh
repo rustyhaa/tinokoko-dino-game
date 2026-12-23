@@ -31,7 +31,8 @@ git worktree add -q --detach "$WT" origin/gh-pages
   if git diff --cached --quiet; then echo "바뀐 것 없음: 배포 생략"; exit 0; fi
   git commit -q -m "GitHub Pages: ${SRC_BRANCH} $(git rev-parse --short "$SRC_BRANCH") 배포
 
-Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>${DEPLOY_TRAILER:+
+$DEPLOY_TRAILER}"
   for i in 1 2 3 4; do git push -q origin HEAD:gh-pages && break; sleep $((2 ** i)); done
   echo "배포 완료: gh-pages $(git rev-parse --short HEAD)"
 )
