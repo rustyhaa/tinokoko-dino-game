@@ -12,10 +12,12 @@ const twins = [{ kind: 'tino' }, { kind: 'coco' }];
 const clouds = Array.from({ length: 4 }, (_, i) => ({ x: Math.random(), y: 0.06 + Math.random() * 0.14, s: 0.7 + Math.random() * 0.6, v: 0.004 + i * 0.002 }));
 
 function pickWord() {
-  const fav = H.favWords().filter(w => w !== lastWord && [...w].length <= 8);
-  // 좋아하는 것(공룡 7종·고래 7종)은 두 판에 한 번은 꼭 — 긴 이름이면 발자국도 길어짐
-  if (fav.length && rounds % 2 === 0) return H.word(TK.pick(fav));
-  const c = H.pick(10, { pic: true, exclude: [lastWord] }).filter(o => o.syl.length >= 2 && o.syl.length <= 3);
+  const fav = H.favWords().filter(w => w !== lastWord && [...w].length >= 2 && [...w].length <= 8 && H.isVoiced(w));
+  // 좋아하는 것(공룡·고래)은 두 판에 한 번(이번 주 글자가 있으면 네 판에 한 번) 짧은 이름으로, 네 판에 한 번은 긴 이름 — 발자국도 길어짐
+  const easy = fav.filter(H.isEasy), long = fav.filter(w => [...w].length > 3);
+  if (long.length && rounds % 4 === 3) return H.word(TK.pick(long));
+  if (easy.length && rounds % (H.weekWords().length ? 4 : 2) === 0) return H.word(TK.pick(easy));
+  const c = H.pick(10, { pic: true, voiced: true, exclude: [lastWord] }).filter(o => o.syl.length >= 2 && o.syl.length <= 3);
   return c[0] || H.word('공룡');
 }
 // 발자국 자리: 출발 바위 → 바닷가까지 살짝 굽은 길

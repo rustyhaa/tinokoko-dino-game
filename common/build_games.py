@@ -44,7 +44,10 @@ GAMES = {   # 엔진(tk.js)으로 만든 게임
     'steps':  ('티노코코 공룡 발자국 길', '#f6dfa4'),
     'run':    ('티노코코 글자 달리기', '#bfe6fb'),
     'book':   ('티노코코 공룡·고래 그림책', '#cdeccf'),
+    'meet':   ('티노코코 공룡·고래 만나기', '#bfe9ff'),
 }
+EXTRA_JS = {'meet': ['play.js']}   # 공통 놀이 틀(shared/play.js)을 쓰는 게임
+COLORING = ['coloring/', 'coloring/index.html', 'coloring/icon.png'] + ['coloring/pages/%s.png' % p for p in ('hello', 'yay', 'tino', 'coco')]   # 색칠 놀이: 직접 작성, 오프라인 저장 목록에만 넣음
 STANDALONE = ['rainbow-bubbles', 'peekaboo', 'draw']   # draw: 그림그리기 (엔진 없이 혼자 도는 그림판)
 THREE_D = []   # three.js 3D 판 — 2026-11-08 느려서 폐기 (기록: docs/three-review/)
 
@@ -72,7 +75,7 @@ HTML = """<!doctype html>
 <script src="../shared/tk.js"></script>
 <script src="../shared/hangul.js"></script>
 <script src="../shared/music.js"></script>
-<script src="game.js"></script>
+{extra}<script src="game.js"></script>
 <script src="../shared/frame.js"></script>
 </body>
 </html>
@@ -124,6 +127,7 @@ def hexrgb(h):
 # 놀이터 카드 그림: 손그림 배경을 정사각형으로 자르고 그림을 얹음 (그림 파일이 없으면 아래 코드 그림)
 #  이름 → (배경, 가로 기준 0~1, [(그림 파일, 가운데 x, 밑변 y, 키) …])  좌표는 카드 폭에 대한 비율
 ICON_ART = {
+    'meet':  ('bg_pk_forest', .5, [('pics/트리케라톱스', .6, .74, .46), ('pics/o_bush', .42, .97, .42)]),
     'book':  ('bg_sea', .5, [('pics/혹등고래', .66, .55, .3), ('pics/티라노사우루스', .34, .94, .52)]),
     'boat':  ('bg_sea', .55, [('pics/o_boat_sail', .5, .58, .42), ('pics/o_boat_hull', .5, .8, .26), ('pics/돌고래', .82, .97, .2)]),
     'steps': ('bg_steps', .3, [('pics/브라키오사우루스', .5, .95, .7)]),
@@ -295,6 +299,9 @@ def build_pics():
     with open(hj, encoding='utf-8') as fh: s = fh.read()
     a, b = s.index('/*PICS*/'), s.index('/*END*/')
     s = s[:a] + '/*PICS*/' + json.dumps(names, ensure_ascii=False) + s[b:]
+    with open(os.path.join(ROOT, 'shared', 'voice', 'manifest.json'), encoding='utf-8') as fh: man = json.load(fh)
+    a, b = s.index('/*SYL*/'), s.index('/*ENDSYL*/')   # 낱글자 음성이 있는 음절
+    s = s[:a] + '/*SYL*/' + json.dumps(sorted(k for k in man if len(k) == 1 and '가' <= k <= '힣'), ensure_ascii=False) + s[b:]
     write(hj, s)
     bgs = sorted(f for f in os.listdir(dst) if f.startswith(('bg_', 'o_'))) if os.path.isdir(dst) else []
     return ['shared/pics/%s.webp' % n for n in names] + ['shared/pics/' + f for f in bgs]
@@ -321,7 +328,7 @@ def build():
     for name, (title, color) in GAMES.items():
         out = os.path.join(ROOT, name)
         assert os.path.exists(os.path.join(out, 'game.js')), name + '/game.js 가 없습니다'
-        write(os.path.join(out, 'index.html'), HTML.format(title=title, color=color))
+        write(os.path.join(out, 'index.html'), HTML.format(title=title, color=color, extra=''.join('<script src="../shared/%s"></script>\n' % j for j in EXTRA_JS.get(name, []))))
         os.makedirs(os.path.join(out, 'icons'), exist_ok=True)
         game_icon(name, color, 192).save(os.path.join(out, 'icons', 'icon-192.png'))
         p512 = os.path.join(out, 'icons', 'icon-512.png')
@@ -339,7 +346,7 @@ def build():
                      {'src': '../shared/icons/icon-512.png', 'sizes': '512x512', 'type': 'image/png', 'purpose': 'maskable'}]}
     write(os.path.join(ROOT, 'games', 'manifest.webmanifest'), json.dumps(man, ensure_ascii=False, indent=2) + '\n')
     # 사이트 맨 위 sw.js: 놀이터에 필요한 파일 전부
-    files = ['index.html', 'games/', 'games/index.html', 'games/manifest.webmanifest', 'shared/tk.js', 'shared/frame.js', 'shared/hangul.js', 'shared/music.js']
+    files = ['index.html', 'games/', 'games/index.html', 'games/manifest.webmanifest', 'shared/tk.js', 'shared/frame.js', 'shared/hangul.js', 'shared/music.js', 'shared/play.js']
     files += ['shared/fonts/Pretendard-Medium.woff2', 'shared/fonts/Pretendard-ExtraBold.woff2']   # 놀이터·그림그리기 글씨
     vdir = os.path.join(ROOT, 'shared', 'voice')   # 번들 음성(문장·징글 포함)도 오프라인 저장에 포함
     if os.path.isdir(vdir):
@@ -358,6 +365,7 @@ def build():
     for name in list(GAMES) + STANDALONE:
         files += [name + '/', name + '/index.html', name + '/icons/icon-192.png']
         if name in GAMES: files.append(name + '/game.js')
+    files += COLORING
     h = hashlib.md5()
     for f in files:
         p = os.path.join(ROOT, f, 'index.html') if f.endswith('/') else os.path.join(ROOT, f)

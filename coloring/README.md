@@ -5,7 +5,8 @@
 - 주소: https://rustyhaa.github.io/tinokoko-dino-game/coloring/
 - 밑그림: `pages/*.png` (1000×1000, 투명 배경 위 선만). 칠하기는 선을 벽으로 보고 칸을 채운다.
 - 밑그림 만들기: `tools/extract.py`(캐릭터 그림 → 선화) → `tools/compose.py`(한 장으로 배치, 칸 새는지 검사) → `tools/og.py`(링크 미리보기 og.png, icon.png). 원본은 `art/library/*_v2.webp`(claude/tinokoko-games-pack 브랜치).
-- 배포: gh-pages 브랜치에 `coloring/` 폴더만 복사해 커밋. `common/deploy_pages.sh` 는 이 폴더를 건드리지 않는다.
+- 배포: gh-pages 브랜치에 `coloring/` 폴더만 복사해 커밋. 12-23부터 놀이터 카드로도 들어가서 `common/deploy_pages.sh` 가 이 폴더도 함께 옮긴다.
+- 놀이터 카드는 `coloring/?from=play` 로 연다. 이때만 고르기 화면에 집 버튼이 보인다.
 
 ## 12-16 리뉴얼
 - 밑그림 v2: `tools/compose2.py` (칸 나누기 `extract2.py` → 뼈대 따라 매끈한 선 `vec.py`). 원본 그림은 저장소 밖(/tmp/art)에 있다.

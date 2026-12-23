@@ -5,6 +5,7 @@
 | 파일 | 확인 내용 | 서버 |
 |---|---|---|
 | `play.js <게임...>` | 엔진 게임(bath boat shapes stars garden band blow)을 `__g.actions()` 대로 실제 입력해 한 판 끝까지, 가로·세로 | 불필요(file://) |
+| `words_test.js` | 쉬운 단어·이번 주 단어·녹음 표시·차례로 녹음·색칠 놀이 집 버튼 | 자동 |
 | `rainbow_test.js` | 가나다 방울 데스크톱·폰·태블릿, 터치 드래그 | 불필요 |
 | `pk1.js` | 글자 까꿍 세 장면 순환 | 불필요 |
 | `frame_test.js` | 9개 게임 × 기기 6종 별 시범, 잘 시간, 놀이터 화면, 오프라인 | `python3 -m http.server 8770` |
