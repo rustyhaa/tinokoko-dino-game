@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>음성 점검</title>
+<style>
+body { font-family: sans-serif; margin: 16px; font-size: 17px; line-height: 1.65; }
+h1 { font-size: 21px; }
+.row { border-bottom: 1px solid #ddd; padding: 6px 0; }
+.k { color: #555; }
+button { font-size: 18px; padding: 12px 18px; margin: 6px 4px 6px 0; border-radius: 10px; border: 1px solid #999; background: #eef6ff; }
+.ok { color: #0a7d2c; font-weight: bold; }
+.bad { color: #c00; font-weight: bold; }
+</style>
+</head>
+<body>
+<h1>티노코코 음성 점검</h1>
+<div id="out">확인 중…</div>
+<p>
+<button id="b1">안녕! 들어보기</button>
+<button id="b2">같은 모양에 쏙! 들어보기</button>
+<button id="b3">단어(티노) 들어보기</button>
+</p>
+<p class="k">버튼 소리가 기계 음성(TTS)이면 그 버튼의 결과를 알려 주세요.</p>
+<script src="../shared/hangul.js"></script>
+<script>
+(function () {
+  var out = document.getElementById('out');
+  function row(k, v, cls) { return '<div class="row"><span class="k">' + k + ': </span><span class="' + (cls || '') + '">' + v + '</span></div>'; }
+  function render() {
+    var h = '';
+    var sw = navigator.serviceWorker && navigator.serviceWorker.controller;
+    h += row('서비스워커', sw ? '연결됨' : '없음 (사이트에서 직접 받음)');
+    if (window.H && H.voices) {
+      h += row('음성 목록 전체 개수', H.voices.size + '개', H.voices.size >= 190 ? 'ok' : 'bad');
+      h += row('문장 "안녕!" 등록', H.voices.has('안녕!') ? '있음' : '없음', H.voices.has('안녕!') ? 'ok' : 'bad');
+      h += row('문장 "같은 모양에 쏙!" 등록', H.voices.has('같은 모양에 쏙!') ? '있음' : '없음', H.voices.has('같은 모양에 쏙!') ? 'ok' : 'bad');
+      h += row('단어 "티노" 등록', H.voices.has('티노') ? '있음' : '없음', H.voices.has('티노') ? 'ok' : 'bad');
+    } else {
+      h += row('음성 모듈', '아직 로딩 중', 'bad');
+    }
+    if (window.caches) {
+      caches.keys().then(function (ks) {
+        out.innerHTML = h + row('저장된 버전', ks.filter(function (k) { return k.indexOf('playground-') === 0; }).join(', ') || '없음');
+      });
+    } else out.innerHTML = h;
+  }
+  setTimeout(render, 1200);
+  setTimeout(render, 3500);
+  document.getElementById('b1').onclick = function () { H.speak('안녕!'); };
+  document.getElementById('b2').onclick = function () { H.speak('같은 모양에 쏙!'); };
+  document.getElementById('b3').onclick = function () { H.speak('티노'); };
+})();
+</script>
+</body>
+</html>
