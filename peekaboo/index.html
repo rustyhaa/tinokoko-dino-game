@@ -483,8 +483,12 @@ function drawPeeker(o) {
   ctx.restore();
   if (o.open > 0.6) {   // 튀어나온 그림 위에 이름 글자 (읽는 음절이 커짐)
     const label = twin ? (o.content === 'tino' ? '티노' : '코코') : o.content;
-    const ly = Math.max(s * 0.45, yb - lift - h - s * 0.28);
-    HG.drawTag(ctx, label, o.x, ly, s * 0.3, { hi: HG.hi(label) });
+    let lx = o.x, ly = yb - lift - h - s * 0.28;
+    if (ly < s * 0.2) {   // 머리 위에 자리가 없으면 얼굴을 덮지 말고 머리 옆(화면 가운데 쪽)에
+      const n = [...label].length, a = s * 0.3 * (n > 4 ? Math.max(0.5, 4.5 / n) : 1), tw = (n * a * 1.02 + a * 0.7) * 1.08;
+      lx = clamp(o.x + (o.x < W * 0.6 ? 1 : -1) * (h * 0.36 + tw / 2), tw / 2 + 6, W - tw / 2 - 6); ly = Math.max(s * 0.3, yb - lift - h * 0.62);
+    }
+    HG.drawTag(ctx, label, lx, ly, s * 0.3, { hi: HG.hi(label) });
   }
 }
 

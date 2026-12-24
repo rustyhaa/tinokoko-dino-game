@@ -80,12 +80,14 @@ const SCN = {
     start() { S.chug = 0; S.toot = 0; this.toot(); }, bg: 'bg_sky', ay: 0.6,
     update(dt) { S.chug -= dt; S.toot = Math.max(0, S.toot - dt); if (S.chug <= 0) { S.chug = 0.23; S.beat = (S.beat || 0) + 1; noise(0.09, S.beat % 4 ? 1500 : 700, S.beat % 4 ? 0.045 : 0.09); if (S.head) puff(S.head.x, S.head.y, u * rand(0.2, 0.32) * (S.toot ? 1.6 : 1)); } },
     draw() {
-      const t = S.t, ps = pals(), cw = u * 2.25, gap = u * 0.25, len = u * 3.3 + (cw + gap) * ps.length + u * 3.1, y = Hh * (port ? 0.68 : 0.8), go = t * u * 5;
+      const t = S.t, ps = pals(), cw = u * 2.25, gap = u * 0.25, len = u * 3.3 + (cw + gap) * ps.length + u * 3.1, y = Hh * (port ? 0.6 : 0.8), go = t * u * 5;
       const hill = (yy, k, sp, c) => { ctx.beginPath(); ctx.moveTo(0, Hh); for (let x = 0; x <= W + 20; x += 20) ctx.lineTo(x, yy + Math.sin((x + go * sp) / u * 0.35 + k) * u * 0.7 + Math.sin((x + go * sp) / u * 0.8 + k) * u * 0.2); ctx.lineTo(W + 20, Hh); ctx.closePath(); ctx.fillStyle = c; ctx.fill(); };
       hill(y - u * 2.7, 1, 0.12, '#b7df8a'); { const g = u * 5; for (let k = Math.floor(go * 0.3 / g) - 1; k * g - go * 0.3 < W + g; k++) pic(k % 3 ? '나무' : TK_FAR[((k % TK_FAR.length) + TK_FAR.length) % TK_FAR.length], k * g - go * 0.3, y - u * 1.1, u * (k % 3 ? 2 : 2.6)); }
       hill(y - u * 1.0, 4, 0.55, '#8ecb63');
       ctx.fillStyle = '#c9a06a'; ctx.fillRect(0, y - u * 0.08, W, u * 0.62); ctx.fillStyle = '#7a4d2c'; for (let x = -(go % (u * 0.7)); x < W; x += u * 0.7) { TK.rr(x, y, u * 0.32, u * 0.4, u * 0.06); ctx.fill(); } ctx.fillStyle = '#8f9aa6'; ctx.fillRect(0, y + u * 0.02, W, u * 0.1); ctx.fillRect(0, y + u * 0.26, W, u * 0.08);
       ctx.fillStyle = TK.grad(y + u * 0.5, Hh, '#7cc152', '#4f9a3c'); ctx.fillRect(0, y + u * 0.5, W, Hh);
+      const near = () => { for (let r = 0, yy = y + u * 1.7; yy < Hh + u * 0.6; r++, yy += u * 1.55) { const g = u * (3.1 + r * 0.3), sp = 1.15 + r * 0.28, z = 0.9 + r * 0.14; for (let k = Math.floor(go * sp / g) - 1; k * g - go * sp < W + g; k++) { const q = Math.abs(Math.sin(k * 12.9 + r * 4.1) * 43758.5) % 1, n = NEAR[Math.floor(q * NEAR.length)]; (n[0] === 'o' ? obj : pic)(n, k * g - go * sp + q * u, yy + q * u * 0.3, u * z * (n[0] === 'o' ? 0.95 : 1.15)); } } };   // 철길 앞 풀밭: 가까울수록 크고 빠르게
+      near();
       const fit = len < W * 0.96, hx = fit ? W / 2 + len / 2 + inOut(t) * (W / 2 + len) : TK.lerp(u * 1.5, W + len * 0.93, clamp(t / DUR, 0, 1));   // 화면보다 길면 천천히 지나감
       const jig = k => -Math.abs(Math.sin(t * 13 + k)) * u * 0.05, wheel = x => { ell(x, y - u * 0.02, u * 0.3, u * 0.3); ctx.fillStyle = '#4b4a55'; ctx.fill(); ctx.lineWidth = u * 0.06; ctx.strokeStyle = TK.INK; ctx.stroke(); ctx.save(); ctx.translate(x, y - u * 0.02); ctx.rotate(t * 9); ctx.fillStyle = '#d9b06a'; ctx.fillRect(-u * 0.24, -u * 0.035, u * 0.48, u * 0.07); ctx.fillRect(-u * 0.035, -u * 0.24, u * 0.07, u * 0.48); ctx.restore(); };
       const car = (x, w, c, k, letter, riders) => {
@@ -153,6 +155,7 @@ const SCN = {
     tap() { S.cast.forEach((a, i) => { a.wait = i * 0.07; }); sfx.clap(); },
   },
 };
+const NEAR = ['o_flowers', 'o_bush', '토끼', 'o_flowers', 'o_hay', '해바라기', 'o_mushroom', 'o_flowers', '병아리'];
 const TK_FAR = ['브라키오사우루스', '스테고사우루스', '티라노사우루스'];
 
 // ---------- 진행 ----------
@@ -160,7 +163,7 @@ F.run = (kind, o, done) => {
   count++; if (!SCN[kind] || force === '0' || (force !== '1' && count % 2 === 0)) { done(); return false; }
   W = TK.W; const uniq = [...new Set((o.friends || []).filter(w => w && HG.hasPic(w)))].slice(0, 5), seaPool = HG.WHALES.filter(HG.hasPic);
   S = { kind, o, done, t: 0, st: 'open', leaps: [], puffs: [], bub: [], letters: o.letters || [], sea: TK.shuffle(seaPool.filter(w => !uniq.includes(w))).slice(0, 4), cast: [{ w: 'tino', twin: true, hop: -1 }, { w: 'coco', twin: true, hop: -1 }].concat(uniq.map(w => ({ w, hop: -1 }))) };
-  S.sea.concat(uniq, TK_FAR, ['기차', '나무', '고래', '케찰코아틀루스', '프테라노돈']).forEach(w => HG.picImg(w)); ['o_cloud', 'o_tub', 'o_foam', 'o_boat_hull', 'o_boat_sail', 'o_star', 'o_flag', 'o_note'].forEach(n => HG.lazyImg(n));
+  S.sea.concat(uniq, TK_FAR, NEAR.filter(n => n[0] !== 'o'), ['기차', '나무', '고래', '케찰코아틀루스', '프테라노돈']).forEach(w => HG.picImg(w)); ['o_cloud', 'o_tub', 'o_foam', 'o_boat_hull', 'o_boat_sail', 'o_star', 'o_flag', 'o_note', 'o_flowers', 'o_bush', 'o_hay', 'o_mushroom'].forEach(n => HG.lazyImg(n));
   F.on = true; F.kind = kind; F.full = false; TK.clearParts(); sfx.whoosh(); if (window.TKMusic && TKMusic.party) TKMusic.party(DUR); size(); SCN[kind].start(); return true;
 };
 function size() { W = TK.W; Hh = TK.H; port = W < Hh; u = port ? Math.min(W / 8.4, Hh / 14) : Math.min(Hh / 9.6, W / 15); }
