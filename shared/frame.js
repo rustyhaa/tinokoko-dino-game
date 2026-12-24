@@ -157,7 +157,8 @@ function goodbye() {
   requestAnimationFrame(() => bye.classList.add('show'));
   setTimeout(() => bye.querySelectorAll('img').forEach(i => i.classList.add('wave')), 450);
   say('안녕!'); jingle('jingle_hello.mp3');
-  setTimeout(() => { location.href = HUB; }, 1400);
+  const go = () => { location.href = HUB; };
+  setTimeout(() => { if (window.LIFE) LIFE.iris(false, { y: 0.62, ms: 480, done: go }); else go(); }, 950);   // 별 모양으로 닫히며 놀이터로 (life.js)
 }
 addEventListener('pageshow', e => { if (e.persisted) { leaving = false; window.__paused = sleeping; const b = document.getElementById('tkbye'); if (b) b.remove(); } });   // 뒤로 돌아왔을 때
 

@@ -140,6 +140,7 @@ function bgArt(W, H) {
   ctx.drawImage(im, (W - dw) / 2, dy, dw, dh);
   if (dy + dh < H) { ctx.fillStyle = TK.grad(dy + dh - 2, H, '#cb8846', '#b9763a'); ctx.fillRect(0, dy + dh - 2, W, H - dy - dh + 2);
     ctx.fillStyle = 'rgba(120,70,30,.35)'; for (let i = 0; i < 26; i++) { const x = ((i * 137.5) % 1) * W + (i * 53) % W, y = dy + dh + ((i * 71) % 100) / 100 * (H - dy - dh); TK.ell(x % W, y, S * 0.12, S * 0.06); ctx.fill(); } }
+  if (window.LIFE) LIFE.ambient(ctx, 'bg_garden', W, H);
   return true;
 }
 function draw() {
@@ -153,6 +154,10 @@ function draw() {
   ctx.fillStyle = '#f6e3c0'; for (let x = 0; x < W; x += 34 * TK.U) { TK.rr(x + 6 * TK.U, gy - 46 * TK.U, 18 * TK.U, 52 * TK.U, 6 * TK.U); ctx.fill(); }   // 울타리
   ctx.fillRect(0, gy - 34 * TK.U, W, 8 * TK.U);
   });
+  }
+  if (phase === 'party') {   // 다 자라면 비 갠 하늘에 무지개
+    const k = TK.ease(phaseT / 1.2), R = Math.min(W * 0.46, H * 0.5), lw = R * 0.05, y0 = art ? H * (W < H ? 0.36 : 0.56) : gy; ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, y0); ctx.clip(); ctx.globalAlpha = 0.62 * Math.min(1, k * 1.6); ctx.lineWidth = lw + 1; ctx.lineCap = 'butt';
+    TK.COLS.forEach((c, i) => { ctx.beginPath(); ctx.arc(W / 2, y0, R - i * lw, Math.PI, Math.PI + Math.PI * k); ctx.strokeStyle = TK.rgba(c, 0.8); ctx.stroke(); }); ctx.restore();
   }
   TK.ink(Math.max(2, S * 0.045), () => {
   plots.forEach(p => {
@@ -179,7 +184,7 @@ function draw() {
   flying.forEach(f => { const e = TK.ease(f.t); icon(f.kind, TK.lerp(f.x0, b.x, e), TK.lerp(f.y0, b.y - b.w * 0.2, e) - Math.sin(Math.PI * f.t) * S * 2, S * 0.7); });
   });
   if (art) { const bx = W * (0.5 + 0.38 * Math.sin(TK.T * 0.35)), by = H * (W < H ? 0.2 : 0.18) + Math.sin(TK.T * 2.3) * S * 0.4; ctx.save(); ctx.translate(bx, by + S * 0.4); if (Math.cos(TK.T * 0.35) < 0) ctx.scale(-1, 1); HG.drawPic(ctx, '벌', S * 0.8); ctx.restore(); }
-  twins.forEach((t, i) => TK.twin(t.kind, phase === 'party' ? TK.partyPose(i) : t.hop >= 0 ? 'sniff' : 'idle', t.x, t.yb - TK.hopY(t.hop, t.h * 0.2) - (phase === 'party' ? TK.bob(i * 1.5, t.h * 0.1, 7) : TK.bob(i * 1.5, t.h * 0.02)), t.h, { face: i ? 'left' : 'right', hop: t.hop }));
+  twins.forEach((t, i) => TK.twin(t.kind, phase === 'party' ? TK.partyPose(i) : t.hop >= 0 ? 'sniff' : 'idle', t.x, t.yb - TK.hopY(t.hop, t.h * 0.2) - (phase === 'party' ? TK.bob(i * 1.5, t.h * 0.1, 7) : TK.bob(i * 1.5, t.h * 0.02)), t.h, { shadow: true, face: i ? 'left' : 'right', hop: t.hop }));
   TK.drawParts();
 }
 
@@ -193,5 +198,6 @@ window.__demo = () => {
   const p = plots.filter(p => p.g < 4).sort((a, b) => a.g - b.g)[0]; if (!p) return null;
   return { kind: 'tap', x: p.x, y: p.y - S * 0.2, say: '톡톡, 물 주자!' };
 };
+if (window.TKMusic) TKMusic.play('garden');   // 잔잔한 배경음악 (music.js)
 TK.start({ resize: layout, init() { newSet(); lastGrow = TK.T; }, update, draw });
 })();

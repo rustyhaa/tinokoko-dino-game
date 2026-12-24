@@ -46,6 +46,7 @@ function hit(k, barI = 0) {
   playInst(k, barI);
   const it = inst.find(i => i.kind === k); it.hit = 1;
   if (k === 'xylo') bars[barI].bump = 1;
+  if (window.LIFE) LIFE.beat(TK.COLS[k === 'xylo' ? bars[barI].i : beat % 7].join(',')); if (k === 'drum') TK.shake(0.3);   // 친 색으로 조명이 번쩍, 북은 쿵
   if (k === 'xylo' && phase === 'play' && barI === SONG[songI]) {   // 노래 한 음 앞으로
     songI++; songGlow = 1; TK.spark(bars[barI].x, bars[barI].y - bars[barI].h * 0.6, [255, 224, 102], 5, 0.5);
     if (songI >= SONG.length) { songI = 0; hits = 12; sfx.sparkle(); }   // 한 곡 끝 → 친구가 바로 합류

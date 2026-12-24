@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>티노코코 한글 놀이터</title>
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#f6f4ef">
+<meta name="theme-color" content="#7cc8f4">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -25,41 +25,62 @@
   html,body{height:100%;overflow:hidden}
   html{-webkit-text-size-adjust:100%}
   body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.5 'Pretendard',system-ui,-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;-webkit-tap-highlight-color:transparent}
-  .top{position:fixed;left:0;right:0;top:0;height:104px;display:flex;align-items:center;gap:16px;
-    padding:max(8px,env(safe-area-inset-top)) max(24px,env(safe-area-inset-right)) 0 max(24px,env(safe-area-inset-left))}
-  .twins{display:flex;align-items:flex-end;gap:2px;height:88px}
-  .twin{border:0;background:none;padding:0;height:84px;cursor:pointer;-webkit-touch-callout:none}
-  .twin img{height:84px;display:block;pointer-events:none}
+  #scene{position:fixed;inset:0;width:100%;height:100%;z-index:-1}
+  .top{position:fixed;left:0;right:0;top:0;height:128px;display:flex;align-items:flex-end;gap:14px;z-index:1;pointer-events:none;
+    padding:max(8px,env(safe-area-inset-top)) max(24px,env(safe-area-inset-right)) 6px max(24px,env(safe-area-inset-left))}
+  .top>*{pointer-events:auto}
+  .twins{display:flex;align-items:flex-end;gap:2px;height:112px}
+  .twin{position:relative;border:0;background:none;padding:0;height:108px;cursor:pointer;-webkit-touch-callout:none}
+  .twin::before{content:"";position:absolute;left:14%;right:14%;bottom:-3px;height:12px;border-radius:50%;background:rgba(50,34,20,.28)}
+  .twin img{position:relative;height:108px;display:block;pointer-events:none;transform-origin:50% 100%;animation:breathe 2.6s ease-in-out infinite}
   .twin:active{transform:scale(.92)}
   .twin.hop img{animation:hop .55s ease-out 2}
-  h1{margin:0;font-size:30px;font-weight:800;letter-spacing:-.02em;white-space:nowrap}
-  #bubble{padding:9px 16px;border-radius:20px;background:#fff;border:2px solid var(--line);font-size:19px;font-weight:700;white-space:nowrap;animation:bub .25s ease-out}
+  /* 제목 글씨: 글자마다 색 + 흰 테두리 + 진한 바깥 테두리 (겹친 글자 세 장) */
+  h1{margin:0 0 4px;font-weight:800;white-space:nowrap;line-height:1;display:flex;flex-direction:column;align-items:flex-start;gap:3px;pointer-events:none!important}
+  h1 span{display:flex}
+  h1 i{position:relative;z-index:0;font-style:normal;display:block;margin:0 3px;animation:logo .7s cubic-bezier(.3,1.7,.5,1) backwards}
+  h1 i::before,h1 i::after{content:attr(data-c);position:absolute;left:0;top:0;-webkit-text-stroke:.17em #fff;z-index:-1}
+  h1 i::after{-webkit-text-stroke:.3em #5a3420;top:.05em;z-index:-2}
+  h1 b{width:.35em}
+  .l1{font-size:60px}.l2{font-size:34px}
+  .l1 i:nth-child(1){color:#ff6b5e;rotate:-5deg}.l1 i:nth-child(2){color:#ffb320;rotate:3deg;animation-delay:.07s}.l1 i:nth-child(3){color:#2f9df4;rotate:-3deg;animation-delay:.14s}.l1 i:nth-child(4){color:#43c463;rotate:5deg;animation-delay:.21s}
+  .l2 i{color:#7a4bd0;animation-delay:.3s}.l2 i:nth-child(even){color:#f0568c}
+  #bubble{align-self:center;padding:10px 18px;border-radius:22px;background:#fff;border:3px solid #5a3420;font-size:19px;font-weight:700;white-space:nowrap;animation:bub .25s ease-out}
   .grow{flex:1}
-  #doneBtn{height:56px;padding:0 22px;border-radius:999px;border:0;background:var(--accent);color:#fff;font:inherit;font-size:19px;font-weight:800;cursor:pointer}
-  #gear{width:64px;height:64px;border-radius:50%;border:2px solid var(--line);background:#fff;display:grid;place-items:center;cursor:pointer;flex:none}
+  #doneBtn{align-self:center;height:56px;padding:0 22px;border-radius:999px;border:3px solid #fff;background:var(--accent);color:#fff;font:inherit;font-size:19px;font-weight:800;cursor:pointer;box-shadow:0 4px 0 #b85e00}
+  #gear{align-self:center;width:64px;height:64px;border-radius:50%;border:3px solid #fff;background:rgba(255,253,245,.92);display:grid;place-items:center;cursor:pointer;flex:none;box-shadow:0 4px 12px rgba(40,30,20,.25)}
   #gear:active{transform:scale(.9) rotate(30deg)}
-  #grid{position:fixed;left:0;right:0;top:104px;bottom:0;overflow-y:auto;-webkit-overflow-scrolling:touch;
-    padding:8px max(24px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(24px,env(safe-area-inset-left));
-    display:grid;grid-template-columns:repeat(5,minmax(0,1fr));grid-auto-rows:180px;gap:18px;align-content:start}
-  .card{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:var(--card);border:2px solid #ebe6dc;border-radius:26px;
-    color:var(--ink);text-decoration:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation;transition:transform .12s ease}
-  .card img{width:112px;height:112px;border-radius:28px;display:block;pointer-events:none}
-  .card span{font-size:22px;font-weight:800;line-height:1.1;text-align:center}
+  #grid{position:fixed;left:0;right:0;top:128px;bottom:0;overflow-y:auto;-webkit-overflow-scrolling:touch;
+    padding:10px max(24px,env(safe-area-inset-right)) max(18px,env(safe-area-inset-bottom)) max(24px,env(safe-area-inset-left));
+    display:grid;grid-template-columns:repeat(5,minmax(0,1fr));grid-auto-rows:174px;gap:16px;align-content:start}
+  /* 카드 = 작은 무대: 뒤 배경 + 앞으로 튀어나온 그림 + 이름 리본 (그림은 common/build_cards.py) */
+  .card{position:relative;display:flex;align-items:flex-end;justify-content:center;border:5px solid #fffdf5;border-radius:26px;background:var(--bg) center/cover #cfe9f7;box-shadow:0 6px 0 rgba(70,44,24,.32),0 12px 18px rgba(40,26,14,.22);
+    color:#4a3226;text-decoration:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation;transition:transform .12s ease;animation:deal .5s cubic-bezier(.3,1.5,.5,1) backwards;animation-delay:calc(var(--i,0)*28ms)}
+  .card img{position:absolute;left:0;right:0;bottom:12px;width:100%;height:100%;object-fit:contain;object-position:50% 100%;display:block;pointer-events:none;transform-origin:50% 92%;animation:live 3.4s ease-in-out infinite;animation-delay:calc(var(--i,0)*-.61s)}
+  .card:nth-child(3n+1) img{animation-name:live2}
+  .card span{position:relative;margin-bottom:-9px;padding:7px 15px 8px;border-radius:999px;background:#fffdf5;border:3px solid #5a3420;font-size:20px;font-weight:800;line-height:1.1;text-align:center;white-space:nowrap}
   .card:active{transform:scale(.94)}
-  .card:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
-  .card.pop{animation:pop .45s ease-out}
-  #grid.edit .card{border-style:dashed;animation:wig .28s ease-in-out infinite alternate}
+  .card:focus-visible{outline:4px solid var(--accent);outline-offset:3px}
+  .card.pop{animation:pop .45s ease-out;z-index:2}
+  #grid.edit .card{border-style:dashed;border-color:var(--accent);animation:wig .28s ease-in-out infinite alternate}
+  #grid.edit .card img,body.sheet-open .card img,body.sheet-open .twin img{animation-play-state:paused}
   #grid.edit .card:nth-child(2n){animation-delay:-.14s}
-  #grid .card.drag{animation:none;transform:scale(1.08);border:2px solid var(--accent);box-shadow:0 12px 26px rgba(40,36,30,.2);z-index:2}
-  @keyframes pop{0%{transform:scale(1)}35%{transform:scale(1.08) rotate(-2deg)}70%{transform:scale(.97) rotate(1deg)}100%{transform:scale(1)}}
+  #grid .card.drag{animation:none;transform:scale(1.08);border:5px solid var(--accent);box-shadow:0 14px 28px rgba(40,26,14,.4);z-index:3}
+  @keyframes live{0%,100%{transform:none}50%{transform:translateY(-5px) scale(1.035)}}
+  @keyframes live2{0%,100%{transform:rotate(-1.6deg)}50%{transform:translateY(-3px) rotate(1.6deg) scale(1.02)}}
+  @keyframes deal{from{transform:translateY(40px) scale(.7);opacity:0}to{transform:none;opacity:1}}
+  @keyframes logo{from{transform:translateY(-70px) scale(.4)}to{transform:none}}
+  @keyframes breathe{0%,100%{transform:none}50%{transform:scale(1.012,.975)}}
+  @keyframes pop{0%{transform:scale(1)}35%{transform:scale(1.1) rotate(-2deg)}70%{transform:scale(1.02) rotate(1deg)}100%{transform:scale(1.05)}}
   @keyframes wig{from{transform:rotate(-1.4deg)}to{transform:rotate(1.4deg)}}
-  @keyframes hop{0%,100%{transform:translateY(0)}45%{transform:translateY(-18px)}}
+  @keyframes hop{0%,100%{transform:translateY(0) scale(1.05,.94)}45%{transform:translateY(-20px) scale(.97,1.04)}}
   @keyframes bub{from{transform:scale(.6);opacity:0}to{transform:none;opacity:1}}
   @media (min-width:1100px){#grid{grid-template-columns:repeat(6,minmax(0,1fr))}}   /* 카드 16개가 탭 A8 가로 한 화면에 */
-  @media (max-width:1000px){#grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
-  @media (max-width:700px){h1{font-size:22px}.twin,.twin img{height:64px}#bubble{display:none}
-    #grid{grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:150px;gap:12px}.card img{width:84px;height:84px;border-radius:22px}.card span{font-size:17px}}
-  @media (max-width:440px){h1{display:none}#grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  @media (max-width:1000px){#grid{grid-template-columns:repeat(4,minmax(0,1fr))}.l1{font-size:52px}.l2{font-size:29px}}
+  @media (max-width:700px){#bubble{display:none}.top{height:112px;gap:10px;padding-left:14px;padding-right:14px}#grid{top:112px;padding-left:14px;padding-right:14px;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:140px;gap:14px 12px}.twin,.twin img{height:84px}.twins{height:86px}.l1{font-size:42px}.l2{font-size:23px}
+    .card span{font-size:16px;padding:5px 11px 6px}#gear{width:54px;height:54px}}
+  @media (max-width:440px){.twin,.twin img{height:68px}.twins{height:70px}.l1{font-size:34px}.l2{font-size:18.5px}.top{gap:6px}#grid{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:146px}}
+  @media (prefers-reduced-motion:reduce){.card,.card img,.twin img,h1 i{animation:none}}
 
   /* 설정: 오른쪽에서 열리는 판. 아이에게 필요 없는 것은 전부 여기 */
   #shade{position:fixed;inset:0;z-index:5;border:0;padding:0;background:rgba(40,36,30,.32);cursor:pointer}
@@ -101,12 +122,13 @@
 </style>
 </head>
 <body>
+<canvas id="scene" aria-hidden="true"></canvas>
 <header class="top">
   <div class="twins">
     <button class="twin" id="btnT" type="button" aria-label="티노"><img id="twT" src="../shared/assets/tino_stand_v2.webp" alt=""></button>
     <button class="twin" id="btnC" type="button" aria-label="코코"><img id="twC" src="../shared/assets/coco_stand_v2.webp" alt=""></button>
   </div>
-  <h1>티노코코 한글 놀이터</h1>
+  <h1 aria-label="티노코코 한글 놀이터"><span aria-hidden="true" class="l1"><i data-c="티">티</i><i data-c="노">노</i><i data-c="코">코</i><i data-c="코">코</i></span><span aria-hidden="true" class="l2"><i data-c="한">한</i><i data-c="글">글</i><b></b><i data-c="놀">놀</i><i data-c="이">이</i><i data-c="터">터</i></span></h1>
   <div id="bubble" hidden></div>
   <div class="grow"></div>
   <button id="doneBtn" type="button" hidden>다 했어요</button>
@@ -116,22 +138,22 @@
 </header>
 
 <main id="grid" aria-label="놀이 고르기">
-    <a class="card" href="../peekaboo/" data-id="peekaboo" draggable="false"><img src="../peekaboo/icons/icon-192.png" alt="" draggable="false"><span>글자 까꿍</span></a>
-    <a class="card" href="../shapes/" data-id="shapes" draggable="false"><img src="../shapes/icons/icon-192.png" alt="" draggable="false"><span>자음 짝꿍</span></a>
-    <a class="card" href="../stars/" data-id="stars" draggable="false"><img src="../stars/icons/icon-192.png" alt="" draggable="false"><span>글자 별자리</span></a>
-    <a class="card" href="../steps/" data-id="steps" draggable="false"><img src="../steps/icons/icon-192.png" alt="" draggable="false"><span>발자국 길</span></a>
-    <a class="card" href="../run/" data-id="run" draggable="false"><img src="../run/icons/icon-192.png" alt="" draggable="false"><span>글자 달리기</span></a>
-    <a class="card" href="../book/" data-id="book" draggable="false"><img src="../book/icons/icon-192.png" alt="" draggable="false"><span>그림책</span></a>
-    <a class="card" href="../meet/" data-id="meet" draggable="false"><img src="../meet/icons/icon-192.png" alt="" draggable="false"><span>만나기</span></a>
-    <a class="card" href="../band/" data-id="band" draggable="false"><img src="../band/icons/icon-192.png" alt="" draggable="false"><span>실로폰</span></a>
-    <a class="card" href="../draw/" data-id="draw" draggable="false"><img src="../draw/icons/icon-192.png" alt="" draggable="false"><span>그림그리기</span></a>
-    <a class="card" href="../coloring/?from=play" data-id="coloring" draggable="false"><img src="../coloring/icon.png" alt="" draggable="false"><span>색칠 놀이</span></a>
-    <a class="card" href="../bath/" data-id="bath" draggable="false"><img src="../bath/icons/icon-192.png" alt="" draggable="false"><span>글자 목욕</span></a>
-    <a class="card" href="../boat/" data-id="boat" draggable="false"><img src="../boat/icons/icon-192.png" alt="" draggable="false"><span>첫소리 배</span></a>
-    <a class="card" href="../garden/" data-id="garden" draggable="false"><img src="../garden/icons/icon-192.png" alt="" draggable="false"><span>글자 정원</span></a>
-    <a class="card" href="../blow/" data-id="blow" draggable="false"><img src="../blow/icons/icon-192.png" alt="" draggable="false"><span>내 이름 방울</span></a>
-    <a class="card" href="../rainbow-bubbles/" data-id="rainbow" draggable="false"><img src="../rainbow-bubbles/icons/icon-192.png" alt="" draggable="false"><span>가나다 방울</span></a>
-    <a class="card" href="../" data-id="runner" draggable="false"><img src="../shared/icons/runner-192.png" alt="" draggable="false"><span>예전 달리기</span></a>
+    <a class="card" href="../peekaboo/" data-id="peekaboo" draggable="false" style="--bg:url(../shared/cards/peekaboo_bg.webp)"><img src="../shared/cards/peekaboo.webp" alt="" draggable="false"><span>글자 까꿍</span></a>
+    <a class="card" href="../shapes/" data-id="shapes" draggable="false" style="--bg:url(../shared/cards/shapes_bg.webp)"><img src="../shared/cards/shapes.webp" alt="" draggable="false"><span>자음 짝꿍</span></a>
+    <a class="card" href="../stars/" data-id="stars" draggable="false" style="--bg:url(../shared/cards/stars_bg.webp)"><img src="../shared/cards/stars.webp" alt="" draggable="false"><span>글자 별자리</span></a>
+    <a class="card" href="../steps/" data-id="steps" draggable="false" style="--bg:url(../shared/cards/steps_bg.webp)"><img src="../shared/cards/steps.webp" alt="" draggable="false"><span>발자국 길</span></a>
+    <a class="card" href="../run/" data-id="run" draggable="false" style="--bg:url(../shared/cards/run_bg.webp)"><img src="../shared/cards/run.webp" alt="" draggable="false"><span>글자 달리기</span></a>
+    <a class="card" href="../book/" data-id="book" draggable="false" style="--bg:url(../shared/cards/book_bg.webp)"><img src="../shared/cards/book.webp" alt="" draggable="false"><span>그림책</span></a>
+    <a class="card" href="../meet/" data-id="meet" draggable="false" style="--bg:url(../shared/cards/meet_bg.webp)"><img src="../shared/cards/meet.webp" alt="" draggable="false"><span>만나기</span></a>
+    <a class="card" href="../band/" data-id="band" draggable="false" style="--bg:url(../shared/cards/band_bg.webp)"><img src="../shared/cards/band.webp" alt="" draggable="false"><span>실로폰</span></a>
+    <a class="card" href="../draw/" data-id="draw" draggable="false" style="--bg:url(../shared/cards/draw_bg.webp)"><img src="../shared/cards/draw.webp" alt="" draggable="false"><span>그림그리기</span></a>
+    <a class="card" href="../coloring/?from=play" data-id="coloring" draggable="false" style="--bg:url(../shared/cards/coloring_bg.webp)"><img src="../shared/cards/coloring.webp" alt="" draggable="false"><span>색칠 놀이</span></a>
+    <a class="card" href="../bath/" data-id="bath" draggable="false" style="--bg:url(../shared/cards/bath_bg.webp)"><img src="../shared/cards/bath.webp" alt="" draggable="false"><span>글자 목욕</span></a>
+    <a class="card" href="../boat/" data-id="boat" draggable="false" style="--bg:url(../shared/cards/boat_bg.webp)"><img src="../shared/cards/boat.webp" alt="" draggable="false"><span>첫소리 배</span></a>
+    <a class="card" href="../garden/" data-id="garden" draggable="false" style="--bg:url(../shared/cards/garden_bg.webp)"><img src="../shared/cards/garden.webp" alt="" draggable="false"><span>글자 정원</span></a>
+    <a class="card" href="../blow/" data-id="blow" draggable="false" style="--bg:url(../shared/cards/blow_bg.webp)"><img src="../shared/cards/blow.webp" alt="" draggable="false"><span>내 이름 방울</span></a>
+    <a class="card" href="../rainbow-bubbles/" data-id="rainbow" draggable="false" style="--bg:url(../shared/cards/rainbow_bg.webp)"><img src="../shared/cards/rainbow.webp" alt="" draggable="false"><span>가나다 방울</span></a>
+    <a class="card" href="../" data-id="runner" draggable="false" style="--bg:url(../shared/cards/runner_bg.webp)"><img src="../shared/cards/runner.webp" alt="" draggable="false"><span>예전 달리기</span></a>
 </main>
 
 <button id="shade" type="button" aria-label="설정 닫기" hidden></button>
@@ -222,7 +244,7 @@
   <div class="panel" role="group" aria-labelledby="musicTitle">
     <b id="musicTitle">배경음악</b>
     <div class="seg" id="musicSeg"><button data-v="1">켬</button><button data-v="0">끔</button></div>
-    <span class="note">별자리·발자국 길·짝꿍·까꿍에서 아주 작게 흘러요. 글자를 읽을 땐 더 작아져요. 실로폰은 아이가 연주하니 음악 없음.</span>
+    <span class="note">실로폰을 뺀 놀이에서 아주 작게 흘러요. 글자를 읽을 땐 더 작아져요. 실로폰은 아이가 연주하니 음악 없음.</span>
   </div>
 
   <div class="panel" role="group" aria-labelledby="blowTitle">
@@ -271,6 +293,8 @@
   </div>
 </aside>
 <script src="../shared/hangul.js"></script>
+<script>window.LIFE_HUB = true;</script>
+<script src="../shared/life.js"></script>
 <script>
 // ---------- 도움말 ----------
 // 배경음악 켬/끔 (music.js 가 tk-music 을 읽음)
@@ -451,12 +475,14 @@ if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
   const twT = document.getElementById('twT'), twC = document.getElementById('twC'), btnT = document.getElementById('btnT'), btnC = document.getElementById('btnC');
   const KEY = 'tk-order', HOLD_MS = 550;
   const DEFAULT = [...grid.children].map(c => c.dataset.id);
+  const deal = () => [...grid.children].forEach((c, i) => c.style.setProperty('--i', i));
   // 저장된 순서대로 (새로 생긴 게임은 뒤에)
   function applyOrder(ids) {
     const cards = [...grid.children], byId = Object.fromEntries(cards.map(c => [c.dataset.id, c]));
     ids.filter(id => byId[id]).concat(cards.map(c => c.dataset.id).filter(id => !ids.includes(id))).forEach(id => grid.appendChild(byId[id]));
   }
   try { const o = JSON.parse(localStorage.getItem(KEY) || 'null'); if (Array.isArray(o)) applyOrder(o); } catch (e) {}
+  deal();
   const saveOrder = () => { try { localStorage.setItem(KEY, JSON.stringify([...grid.children].map(c => c.dataset.id))); } catch (e) {} };
   document.getElementById('orderReset').addEventListener('click', () => { try { localStorage.removeItem(KEY); } catch (e) {} applyOrder(DEFAULT); });
 
@@ -517,6 +543,10 @@ if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
   // 빈 곳을 누르면 순서 바꾸기 끝
   grid.addEventListener('click', e => { if (editing && !e.target.closest('.card')) exitEdit(); });
 
+  // 뿅뿅뿅 (배경음악 '끔'과 상관없는 짧은 누름 소리)
+  let going = false, ac = null;
+  function jingle() { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); [523, 659, 784, 1047].forEach((f, i) => { const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + i * 0.07; o.type = 'triangle'; o.frequency.value = f; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.13, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.32); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + 0.34); }); } catch (e) {} }
+  addEventListener('pageshow', () => { going = false; });
   // 카드 누르기: 통 튀고 둘이 반긴 뒤 이동
   grid.addEventListener('click', e => {
     const card = e.target.closest('.card'); if (!card) return;
@@ -524,16 +554,54 @@ if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
     if (suppressClick || editing) { suppressClick = false; return; }
     card.classList.remove('pop'); void card.offsetWidth; card.classList.add('pop');
     cheer(card.querySelector('span').textContent + ' 하러 가자!');
-    setTimeout(() => { location.href = card.getAttribute('href'); }, 420);
+    if (going) return; going = true; jingle();
+    const c = card.getBoundingClientRect(), go = () => { location.href = card.getAttribute('href'); setTimeout(() => { going = false; }, 1500); };
+    setTimeout(() => { if (window.LIFE) LIFE.iris(false, { x: (c.left + c.width / 2) / innerWidth, y: (c.top + c.height / 2) / innerHeight, ms: 420, done: go }); else go(); }, 300);   // 누른 카드로 별이 모이며 닫히고, 게임은 별로 열림
   });
 
   // ----- 설정 판 -----
   const sheet = document.getElementById('sheet'), shade = document.getElementById('shade'), gear = document.getElementById('gear');
-  function setSheet(open) { sheet.hidden = !open; shade.hidden = !open; gear.setAttribute('aria-expanded', String(open)); if (open && editing) exitEdit(); }
+  function setSheet(open) { document.body.classList.toggle('sheet-open', open); sheet.hidden = !open; shade.hidden = !open; gear.setAttribute('aria-expanded', String(open)); if (open && editing) exitEdit(); }
   gear.addEventListener('click', () => setSheet(true));
   shade.addEventListener('click', () => setSheet(false));
   document.getElementById('sheetClose').addEventListener('click', () => setSheet(false));
   addEventListener('keydown', e => { if (e.key === 'Escape') { if (!sheet.hidden) setSheet(false); else if (editing) exitEdit(); } });
+})();
+</script>
+<script>
+// ---------- 살아 있는 뒷무대: 낮 바다 / 해질녘 / 밤하늘 (기기 시계). 공룡이 언덕을 걷고 익룡이 날아감. 초당 30번만 그림. 확인용 ?time=day|dusk|night ----------
+(function () {
+  const cv = document.getElementById('scene'), c = cv.getContext('2d'), calm = window.LIFE && LIFE.calm;
+  const q = new URLSearchParams(location.search).get('time'), hr = new Date().getHours(), time = q || (hr >= 19 || hr < 6 ? 'night' : hr >= 17 ? 'dusk' : 'day');
+  const BGN = time === 'night' ? 'bg_pk_night' : 'bg_sky';
+  let W = 0, HH = 0, hillY = 128, last = 0, t = 0;
+  function size() { W = innerWidth; HH = innerHeight; const d = Math.min(devicePixelRatio || 1, 1.25); cv.width = W * d; cv.height = HH * d; c.setTransform(d, 0, 0, d, 0, 0); hillY = document.querySelector('.top').offsetHeight - 10; last = 0; }
+  addEventListener('resize', size); size();
+  // 걷는 친구들: [그림, 원래 오른쪽을 보는가, 키]
+  const WALK = [['브라키오사우루스', 1, 1.25], ['스테고사우루스', 0, .8], ['디플로도쿠스', 1, .95], ['트리케라톱스', 0, .85], ['티라노사우루스', 1, 1], ['파라사우롤로푸스', 1, .95], ['안킬로사우루스', 0, .75], ['벨로키랍토르', 1, .7]];
+  const from = Math.floor(Math.random() * WALK.length), SKY = [['프테라노돈', 0], ['케찰코아틀루스', 1]];
+  function pic(n, right, dir, x, y, h, rot) { const im = H.picImg(n); if (!im) return; const w = h * im.naturalWidth / im.naturalHeight; c.save(); c.translate(x, y); c.rotate(rot); c.scale(!!right === dir > 0 ? 1 : -1, 1); c.drawImage(im, -w / 2, -h, w, h); c.restore(); }
+  function draw() {
+    const night = time === 'night';
+    if (!H.drawBg(c, BGN, 0, 0, W, HH * 1.02, .5, .3)) { const g = c.createLinearGradient(0, 0, 0, HH); g.addColorStop(0, night ? '#1d2650' : '#7cc8f4'); g.addColorStop(1, night ? '#4a3f7d' : '#d8f0ff'); c.fillStyle = g; c.fillRect(0, 0, W, HH); }
+    if (time === 'dusk') { const g = c.createLinearGradient(0, 0, 0, HH); g.addColorStop(0, 'rgba(255,120,90,.45)'); g.addColorStop(1, 'rgba(255,190,80,.35)'); c.fillStyle = g; c.fillRect(0, 0, W, HH); }
+    // 뒤 언덕 → 걷는 공룡 → 앞 언덕 (카드가 언덕 위에 놓인 것처럼)
+    const u = Math.max(56, hillY * .62), hill = (y, a, k, col) => { c.beginPath(); c.moveTo(0, HH); for (let x = 0; x <= W + 20; x += 20) c.lineTo(x, y + Math.sin(x / W * k + a) * 9 + Math.sin(x / W * k * 2.3 + a) * 4); c.lineTo(W + 20, HH); c.closePath(); c.fillStyle = col; c.fill(); };
+    { const p = (t * .028) % 1.4 - .2, i = Math.floor(t * .028 / 1.4) % 2; pic(SKY[i][0], SKY[i][1], 1, W * p, hillY * .5 + Math.sin(t * 1.4) * 6, u * .62, Math.sin(t * 2.2) * .07); }
+    hill(hillY - 12, 1, 7, night ? '#27506a' : time === 'dusk' ? '#c9a04e' : '#9fd46b');
+    const span = W + u * 4, n = W < 700 ? 2 : 4;
+    for (let k = 0; k < n; k++) { const m = WALK[(from + k) % WALK.length], x = ((t * 15 + span * k / n + W * .45) % span) - u * 2; pic(m[0], m[1], 1, x, hillY - 1 - Math.abs(Math.sin(t * 3 + k)) * 3, u * m[2], Math.sin(t * 3 + k) * .03); }
+    hill(hillY + 6, 3, 9, night ? '#1d3f56' : time === 'dusk' ? '#b28a3d' : '#7cc152');
+    const g = c.createLinearGradient(0, hillY, 0, HH); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, night ? 'rgba(8,16,34,.5)' : 'rgba(40,96,34,.45)'); c.fillStyle = g; c.fillRect(0, hillY + 14, W, HH);
+    // 카드가 없는 아래쪽 풀밭에 나무·꽃·공룡알
+    if (W >= 700) for (const [n, x, y, h] of [['나무', .745, .93, 162], ['o_flowers', .7, .985, 62], ['o_bush', .955, .965, 96], ['o_dinoegg', .855, .985, 118], ['o_flowers', .93, .995, 58]]) { const im = n[0] === 'o' ? H.lazyImg(n) : H.picImg(n); if (!im) continue; const w = h * im.naturalWidth / im.naturalHeight; c.save(); c.translate(W * x, HH * y); c.rotate(Math.sin(t * 1.3 + x * 20) * .02); if (night) c.globalAlpha = .75; c.drawImage(im, -w / 2, -h, w, h); c.restore(); }
+  }
+  function loop(ts) {
+    requestAnimationFrame(loop); if (document.hidden || document.body.classList.contains('sheet-open')) return;
+    if (calm ? last && ts - last < 2000 : ts - last < 31) return; const dt = last ? Math.min(.1, (ts - last) / 1000) : 0; last = ts; if (!calm) t += dt; draw();
+  }
+  requestAnimationFrame(loop);
+  if (window.LIFE && document.referrer.startsWith(location.origin + '/')) { LIFE.cover(); requestAnimationFrame(() => LIFE.iris(true)); }   // 놀이에서 돌아오면 별로 열림
 })();
 </script>
 </body>

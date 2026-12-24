@@ -16,9 +16,18 @@ function makeList() {
 }
 const cur = () => list[idx];
 const isWhale = w => HG.WHALES.includes(w) || w === '고래';
+// 친구를 톡 할 때마다 다른 재주: 폴짝 → 커져서 크아앙(고래는 물 뿜기) → 빙그르르
+let act = null, turn = 0;
+function perform() {
+  const g = geo(), sea = isWhale(cur()), k = ['big', 'spin', 'hop'][turn++ % 3];
+  act = { k, t: 0 };
+  if (k === 'big') { if (sea) { sfx.spout(); for (let i = 0; i < 3; i++) TK.drops(g.cx, g.base - g.ph * 0.75, [170, 220, 255], 14, 1.8); } else { sfx.roar(); TK.shake(1); } }
+  else if (k === 'spin') { sfx.boing(); TK.spark(g.cx, g.base - g.ph * 0.5, TK.pick(TK.COLS), 14, 1.4); }
+  else { sfx.boing(); TK.hearts(g.cx, g.base - g.ph * 0.9, 8); }
+}
 function read() { HG.read(cur()); hop = 0; readT = TK.T; }
 function go(d) {
-  idx = (idx + d + list.length) % list.length; dir = d; slide = 1; hop = -1;
+  idx = (idx + d + list.length) % list.length; dir = d; slide = 1; hop = -1; act = null;
   HG.preload([list[(idx + 1) % list.length], list[(idx - 1 + list.length) % list.length]]);
   sfx.whoosh && sfx.whoosh(); twinHop[d > 0 ? 1 : 0] = 0;
   setTimeout(read, 250);
@@ -40,7 +49,7 @@ TK.input({
     if (Math.abs(dx) > g.W * 0.12 && Math.abs(dx) > Math.abs(dy)) return go(dx < 0 ? 1 : -1);   // 쓱 넘기기
     if (p.x < g.arr * 2.2) return go(-1);
     if (p.x > g.W - g.arr * 2.2) return go(1);
-    if (hitFriend(p.x, p.y)) { read(); TK.spark(p.x, p.y, TK.pick(TK.COLS), 10); sfx.pop && sfx.pop(); return; }
+    if (hitFriend(p.x, p.y)) { read(); perform(); TK.spark(p.x, p.y, TK.pick(TK.COLS), 10); return; }
     twinHop[p.x < g.W / 2 ? 0 : 1] = 0;
   },
   key(e) { if (e && e.key === 'ArrowLeft') go(-1); else go(1); },
@@ -48,6 +57,7 @@ TK.input({
 
 function update(dt) {
   slide = Math.max(0, slide - dt * 3.2);
+  if (act) { act.t += dt / (act.k === 'big' ? 1.1 : 0.8); if (act.t >= 1) act = null; }
   if (hop >= 0) { hop += dt * 2.2; if (hop > 1) hop = -1; }
   twinHop.forEach((h, i) => { if (h >= 0) { twinHop[i] = h + dt * 2.4; if (twinHop[i] > 1) twinHop[i] = -1; } });
   fx += dt;
@@ -70,6 +80,7 @@ function draw() {
   ctx.fillStyle = 'rgba(60,40,20,.16)'; TK.ell(g.cx + off, g.base + g.ph * 0.02, g.ph * 0.55 * (1 - hy / g.ph), g.ph * 0.07); ctx.fill();
   ctx.translate(g.cx + off, g.base - hy - sway);
   const sq = hop >= 0 && hop < 0.15 ? 1 - Math.sin(hop / 0.15 * Math.PI) * 0.08 : 1; ctx.scale(1 / sq, sq);
+  if (act) { const s = Math.sin(Math.PI * act.t); if (act.k === 'big') { const z = 1 + 0.32 * TK.ease(s); ctx.scale(z, z); ctx.rotate(Math.sin(act.t * 40) * 0.03 * s); } else if (act.k === 'spin') { ctx.translate(0, -s * g.ph * 0.16); const c = Math.cos(act.t * TK.TAU * 2); ctx.scale(Math.abs(c) < 0.06 ? 0.06 : c, 1); } else ctx.translate(0, -s * g.ph * 0.14); }
   HG.drawPic(ctx, w, sea ? g.ph * 0.72 : g.ph); ctx.restore();   /* 고래는 옆으로 길어서 작게 */
   // 이름표
   ctx.save(); ctx.globalAlpha = 1 - slide;
@@ -79,7 +90,7 @@ function draw() {
   drawArrow(g.arr * 1.15, H * 0.5, g.arr, -1); drawArrow(W - g.arr * 1.15, H * 0.5, g.arr, 1);
   // 티노·코코: 아래 양옆에서 구경
   const th = H * (g.port ? 0.16 : 0.26);
-  [['tino', W * 0.13], ['coco', W * 0.87]].forEach(([k, x], i) => TK.twin(k, twinHop[i] >= 0 ? 'clap' : (hop >= 0 && hop < 0.6) ? 'wow' : 'idle', x, H * 0.985 - TK.hopY(twinHop[i], th * 0.25) - TK.bob(i * 1.7, th * 0.02), th, { face: i ? 'left' : 'right' }));
+  [['tino', W * 0.13], ['coco', W * 0.87]].forEach(([k, x], i) => TK.twin(k, twinHop[i] >= 0 ? 'clap' : (hop >= 0 && hop < 0.6) ? 'wow' : 'idle', x, H * 0.985 - TK.hopY(twinHop[i], th * 0.25) - TK.bob(i * 1.7, th * 0.02), th, { shadow: true, face: i ? 'left' : 'right' }));
   // 몇 번째 장인지 작은 점 (글자 없이)
   const dots = Math.min(list.length, 12), dr = Math.min(W, H) * 0.008, k = Math.floor(idx * dots / list.length);
   for (let i = 0; i < dots; i++) { TK.ell(W / 2 + (i - (dots - 1) / 2) * dr * 3.4, H * 0.955, dr, dr); ctx.fillStyle = i === k ? '#ff9a2e' : 'rgba(255,255,255,.75)'; ctx.fill(); }
@@ -92,5 +103,6 @@ window.__g = {
   actions() { return [{ type: 'tap', x: TK.W - geo().arr * 1.15, y: TK.H * 0.5, wait: 900 }]; },
 };
 window.__demo = () => ({ kind: 'tap', x: TK.W - geo().arr * 1.15, y: TK.H * 0.5, say: '옆으로 넘겨 봐요' });
+if (window.TKMusic) TKMusic.play('play');   // 잔잔한 배경음악 (music.js)
 TK.start({ resize: layout, init() { makeList(); }, update, draw });
 })();

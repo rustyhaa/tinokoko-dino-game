@@ -296,5 +296,6 @@ window.__demo = () => {
   const f = friends.find(f => f.st === 'home' && fits(f)); if (!f) return null;
   return { kind: 'path', pts: [{ x: f.x, y: f.y - boat.fh * 0.5 }, { x: TK.lerp(f.x, boatX, 0.5), y: Math.min(f.y, boat.deck) - boat.fh * 1.6 }, { x: boatX, y: boat.deck - boat.fh * 0.3 }], say: jamo ? HG.JAMO_NAME[jamo] + ' 친구를 배에 태워 줘' : '배에 태워 줘' };
 };
+if (window.TKMusic) TKMusic.play('beach');   // 잔잔한 배경음악 (music.js)
 TK.start({ resize: layout, init() { layout(); boatX = boat.x0; newSet(); }, update, draw });
 })();
