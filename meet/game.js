@@ -173,7 +173,7 @@ function update(dt) {
   });
   if (phase === 'play' && objs.length && found >= objs.length && !focus) {
     phase = 'party'; phaseT = 0; partyHops = 0;
-    TKP.celebrate({ onDone: nextRound });
+    TKP.celebrate({ onDone: () => FIN.run('parade', { friends: objs.map(o => o.friend), bg: SCENES[scene].bg }, nextRound) });
   }
   /* 축하 동안 서 있는 친구들이 0.18초 간격으로 차례로 hop (두 바퀴, 이름은 다시 읽지 않음) */
   if (phase === 'party') {

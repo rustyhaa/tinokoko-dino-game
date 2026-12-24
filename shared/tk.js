@@ -45,6 +45,7 @@ function resize() {
   if (game && game.resize) game.resize();
 }
 addEventListener('resize', resize);
+window.FIN = { on: false, run(kind, o, done) { done(); return false; }, update() {}, draw() {}, down: () => false, key: () => false };   // finale.js 가 없거나 못 읽었으면 절정 장면 없이 바로 다음 판
 TK.start = g => {
   game = g; resize();
   if (g.init) g.init();
@@ -54,9 +55,10 @@ TK.start = g => {
     if (!window.__paused) {   // 잘 시간·나가는 중에는 멈춤 (frame.js)
       TK.T += dt; TK.dt = dt;
       if (game.update) game.update(dt);
+      if (window.FIN) FIN.update(dt);   // 절정 장면 (finale.js)
       updateParts(dt);
     }
-    ctx.save(); camera(dt); if (game.draw) game.draw(); drawFest(); ctx.restore();
+    ctx.save(); camera(dt); const fin = window.FIN && FIN.on; if (game.draw && !(fin && FIN.full)) game.draw(); if (fin) FIN.draw(); else drawFest(); ctx.restore();
     if (window.LIFE) LIFE.front(ctx, TK.W, TK.H);
     drawTouch(dt);
     { const f = (TK.T - flashT) / 0.55; if (f >= 0 && f < 1) { ctx.fillStyle = `rgba(255,252,242,${(1 - f) * (1 - f) * 0.95})`; ctx.fillRect(0, 0, TK.W, TK.H); } }
@@ -326,6 +328,7 @@ cv.addEventListener('pointerdown', e => {
   if (window.__paused) return;
   const p = { id: pk(e), x: e.clientX, y: e.clientY, down: true, x0: e.clientX, y0: e.clientY, t0: TK.T };
   ptrs.set(p.id, p); touch.push({ x: p.x, y: p.y, r: 62 * TK.U, l: 1, v: 2.4 });
+  if (window.FIN && FIN.down(p)) { p.fin = true; return; }   // 절정 장면이 받은 손가락은 놀이에 넘기지 않음
   if (handlers.down) handlers.down(p);
 });
 cv.addEventListener('pointermove', e => {
@@ -333,9 +336,10 @@ cv.addEventListener('pointermove', e => {
   if (!p) { if (e.pointerType !== 'mouse') return; p = { id: pk(e), x: e.clientX, y: e.clientY, down: false }; }
   p.x = e.clientX; p.y = e.clientY;
   if (p.down) dustAt(p.x, p.y);
+  if (p.fin) return;
   if (handlers.move) handlers.move(p);
 });
-const release = e => { const p = ptrs.get(pk(e)); if (!p) return; p.x = e.clientX; p.y = e.clientY; p.down = false; ptrs.delete(p.id); if (handlers.up) handlers.up(p); };
+const release = e => { const p = ptrs.get(pk(e)); if (!p) return; p.x = e.clientX; p.y = e.clientY; p.down = false; ptrs.delete(p.id); if (!p.fin && handlers.up) handlers.up(p); };
 addEventListener('pointerup', release);
 addEventListener('pointercancel', release);
 cv.addEventListener('contextmenu', e => e.preventDefault());
@@ -344,6 +348,7 @@ addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey || e.key === 'Tab' || /^F\d/.test(e.key)) return;
   e.preventDefault(); TK.audio();
   if (window.__paused || TK.T - lastKey < 0.3) return; lastKey = TK.T;
+  if (window.FIN && FIN.key()) return;
   if (handlers.key) handlers.key(e);
 });
 

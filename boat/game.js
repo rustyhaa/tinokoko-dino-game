@@ -84,6 +84,7 @@ TK.input({
   key() { const f = friends.find(f => f.st === 'home' && fits(f)); if (f && phase === 'play') seat(f); },
 });
 
+let finOn = false;   // 절정 장면(finale.js)을 보여 주는 중
 function update(dt) {
   phaseT += dt;
   if (phase === 'play' || phase === 'party') { /* 배는 제자리 */ }
@@ -104,7 +105,7 @@ function update(dt) {
     TK.confetti(dt);
     if (phaseT > 1.0) boatX += boat.w * 0.9 * dt * Math.min(1, (phaseT - 1) * 1.5);
     if (Math.random() < dt * 10) TK.ring(boatX - boat.w * 0.5, boat.deck + boat.h * 0.9, 6 * TK.U, [255, 255, 255], 60);
-    if (boatX - boat.w * 0.6 > TK.W) { phase = 'return'; phaseT = 0; rounds++; setIdx = (setIdx + 1) % SETS.length; friends = friends.filter(f => !fits(f)); boatX = -boat.w * 0.6; TK.flash(); }
+    if (boatX - boat.w * 0.6 > TK.W && !finOn) { finOn = true; FIN.run('voyage', { friends: friends.filter(f => f.st === 'seated').map(f => f.kind) }, () => { finOn = false; phase = 'return'; phaseT = 0; rounds++; setIdx = (setIdx + 1) % SETS.length; friends = friends.filter(f => !fits(f)); boatX = -boat.w * 0.6; TK.flash(); }); }
   }
   if (phase === 'return') {
     boatX = Math.min(boat.x0, boatX + boat.w * 1.0 * dt);

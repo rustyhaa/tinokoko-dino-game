@@ -61,6 +61,7 @@ TK.input({
   key() { const q = pieces.find(q => q.st === 'home'); if (q && phase === 'play') snap(q); },
 });
 
+let finOn = false;   // 절정 장면(finale.js)을 보여 주는 중
 function update(dt) {
   phaseT += dt;
   twins.forEach(t => { if (t.hop >= 0) { t.hop += dt / 0.5; if (t.hop > 1) t.hop = -1; } });
@@ -75,7 +76,7 @@ function update(dt) {
     }
   });
   if (phase === 'play' && pieces.length && pieces.every(p => p.st === 'placed')) { phase = 'party'; phaseT = 0; sfx.fanfare(); twins.forEach(t => t.hop = 0); }
-  if (phase === 'party') { TK.confetti(dt); if (phaseT > 3.6) { phase = 'play'; phaseT = 0; rounds++; newSet(); TK.flash(); sfx.sparkle(); } }
+  if (phase === 'party') { TK.confetti(dt); if (phaseT > 3.2 && !finOn) { finOn = true; FIN.run('train', { friends: pieces.map(p => p.ex), letters: mode === 'jamo' ? pieces.map(p => p.key) : [] }, () => { finOn = false; phase = 'play'; phaseT = 0; rounds++; newSet(); TK.flash(); sfx.sparkle(); }); } }
 }
 
 // 조각 하나 그리기 (가운데 x,y). sil: 그림자

@@ -24,7 +24,7 @@ const { serve, games: allGames, ok, end, OUT } = require('./_kit');
       await tapAt(5, cfg.viewport.height - 5); // audio unlock tap on empty sand
       const cdp = await ctx.newCDPSession(page);
       const before = await page.evaluate(() => __tk.pops);
-      const b = await page.evaluate(() => __tk.bubbles.filter(b => b.grow >= 1).slice(0, 3).map(b => ({ x: b.x, y: b.y })));
+      const b = await page.evaluate(() => __tk.bubbles.filter(b => b.grow >= 1 && b.y > 110).slice(0, 3).map(b => ({ x: b.x, y: b.y })));
       const pts = [{ x: 10, y: b[0].y }, ...b];
       await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [pts[0]] });
       for (let i = 1; i < pts.length; i++) {

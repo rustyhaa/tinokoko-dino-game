@@ -92,6 +92,7 @@ TK.input({
   },
 });
 
+let finOn = false;   // 절정 장면(finale.js)을 보여 주는 중
 function update(dt) {
   phaseT += dt;
   twins.forEach(tw => { if (tw.hop >= 0) { tw.hop += dt / 0.5; if (tw.hop > 1) tw.hop = -1; } });
@@ -107,7 +108,7 @@ function update(dt) {
   }
   if (phase === 'party') {
     TK.confetti(dt);
-    if (phaseT > 3.2) { phase = 'appear'; phaseT = 0; dirtIdx = (dirtIdx + 1) % DIRT.length; newRound(); TK.flash(); sfx.splash(); twins.forEach(t => t.hop = 0); }
+    if (phaseT > 2.8 && !finOn) { finOn = true; FIN.run('surf', { friends: tiles.map(t => t.w) }, () => { finOn = false; phase = 'appear'; phaseT = 0; dirtIdx = (dirtIdx + 1) % DIRT.length; newRound(); TK.flash(); sfx.splash(); twins.forEach(t => t.hop = 0); }); }
   }
 }
 

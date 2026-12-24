@@ -103,6 +103,7 @@ function moveTo(p) {
 }
 TK.input({ down(p) { lastPt.set(p.id, { x: p.x, y: p.y }); tapAt(p.x, p.y, true); }, move(p) { if (p.down) moveTo(p); }, up(p) { lastPt.delete(p.id); }, key() { if (trace) { if (!traceDone()) { const h = head(); traceAt(h.x, h.y, 5); } } else connect(); } });
 
+let finOn = false;   // 절정 장면(finale.js)을 보여 주는 중
 function update(dt) {
   phaseT += dt;
   twins.forEach(t => { if (t.hop >= 0) { t.hop += dt / 0.5; if (t.hop > 1) t.hop = -1; } });
@@ -113,7 +114,7 @@ function update(dt) {
     if (Math.random() < dt * 25) { const p = trace ? TP(TK.pick(TK.pick(tr).pts)) : P((Math.random() * N()) | 0); TK.spark(p.x, p.y, COL, 2, 0.5); }
     if (phaseT > 4.2) { phase = 'fade'; phaseT = 0; }
   }
-  if (phase === 'fade' && phaseT > 0.8) { phase = 'play'; phaseT = 0; rounds++; newJamo(); TK.flash(); lastTap = TK.T; sfx.sparkle(); }
+  if (phase === 'fade' && phaseT > 0.8 && !finOn) { finOn = true; FIN.run('night', { friends: [fig || H.example(jamo).w, TK.pick(H.DINOS.filter(H.hasPic))] }, () => { finOn = false; phase = 'play'; phaseT = 0; rounds++; newJamo(); TK.flash(); lastTap = TK.T; sfx.sparkle(); }); }
 }
 
 function draw() {
