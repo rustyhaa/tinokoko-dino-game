@@ -109,7 +109,7 @@ TKP.drawTwin = (i, x, yb, h, o) => {
   const pose = o.pose || P.pose;
   const lift = (!o.pose || cele) && t.hop >= 0 ? T.hopY(t.hop, h * 0.22 * t.amp) : 0;
   const bob = cele ? T.bob(i, h * 0.1, 7) : (o.pose ? 0 : T.bob(i * 1.5, h * 0.02));
-  const a = { hop: t.hop };
+  const a = { hop: t.hop, shadow: true };
   ['rot', 'alpha', 'face', 'sx', 'sy'].forEach(k => { if (o[k] != null) a[k] = o[k]; });
   const w = T.twin(KIND[i], pose, x, yb - lift - bob, h, a);
   /* 놀이가 translate/scale 을 걸어 그렸어도 화면 좌표로 기록 */

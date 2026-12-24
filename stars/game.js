@@ -108,7 +108,7 @@ function update(dt) {
   twins.forEach(t => { if (t.hop >= 0) { t.hop += dt / 0.5; if (t.hop > 1) t.hop = -1; } });
   lines.forEach(l => l.t = Math.min(1, l.t + dt / 0.3));
   while (trail.length && (TK.T - trail[0].t > 0.6 || trail.length > 80)) trail.shift();
-  if (phase === 'complete' && phaseT > 0.5) { phase = 'party'; phaseT = 0; sfx.fanfare(); setTimeout(() => { if (fig) { H.read(fig); TK.wordPop(fig, TK.W / 2, TK.H * 0.2); } else H.readJamo(jamo); }, 600); twins.forEach(t => t.hop = 0); }
+  if (phase === 'complete' && phaseT > 0.5) { phase = 'party'; phaseT = 0; sfx.fanfare(); if (window.LIFE) LIFE.meteors(); setTimeout(() => { if (fig) { H.read(fig); TK.wordPop(fig, TK.W / 2, TK.H * 0.2); } else H.readJamo(jamo); }, 600); twins.forEach(t => t.hop = 0); }
   if (phase === 'party') {
     if (Math.random() < dt * 25) { const p = trace ? TP(TK.pick(TK.pick(tr).pts)) : P((Math.random() * N()) | 0); TK.spark(p.x, p.y, COL, 2, 0.5); }
     if (phaseT > 4.2) { phase = 'fade'; phaseT = 0; }
@@ -131,6 +131,9 @@ function draw() {
   if (fig) {   // 고래·공룡 별자리: 다 이으면 안쪽이 은은하게 채워짐
     ctx.beginPath(); FIG[fig].forEach((q, i) => { const x = box.x + q[0] * box.w, y = box.y + q[1] * box.h; i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); ctx.closePath();
     ctx.fillStyle = alive ? `rgba(120,190,255,${0.25 + 0.1 * Math.sin(TK.T * 4)})` : 'rgba(200,215,255,.06)'; ctx.fill();
+    if (alive) {   // 별자리가 진짜 친구가 되어 밤하늘을 헤엄침
+      const k = clamp((phaseT - 0.4) / 0.8, 0, 1), h = box.h * 0.62; if (k > 0) { const a = ctx.globalAlpha; ctx.save(); ctx.globalAlpha = a * k * 0.95; ctx.translate(box.x + box.w / 2 + Math.sin(phaseT * 1.5) * box.w * 0.05, box.y + box.h * 0.8 + Math.sin(phaseT * 2.4) * box.h * 0.04); ctx.rotate(Math.sin(phaseT * 1.8) * 0.06); ctx.scale(TK.back(k), TK.back(k)); H.drawPic(ctx, fig, h); ctx.restore(); }
+    }
   } else H.drawJamo(ctx, jamo, box.x + box.w / 2, box.y + box.h / 2, box.w, alive ? `rgba(255,236,150,${0.55 + 0.2 * Math.sin(TK.T * 4)})` : 'rgba(200,215,255,.10)', 0.12);
   if (trace) drawTrace(alive); else {
   ctx.lineCap = 'round'; ctx.strokeStyle = TK.rgba(COL, 0.95); ctx.lineWidth = Math.max(4, R * 0.55);
@@ -151,10 +154,10 @@ function draw() {
     const ex = fig || H.example(jamo).w, k = clamp(phaseT / 0.5, 0, 1), port = W < H2;
     const ly = box.y + box.h + (port ? H2 * 0.05 : H2 * 0.06);
     H.drawWord(ctx, fig || H.JAMO_NAME[jamo], W / 2, ly, Math.min(W, H2) * 0.06, { color: '#fff6c8', outline: 'rgba(20,28,68,.9)', hi: -1 });
-    if (ex) { ctx.save(); ctx.translate(port ? W / 2 : box.x + box.w + W * 0.1, port ? ly + H2 * 0.16 : box.y + box.h * 0.7); ctx.scale(TK.back(k), TK.back(k)); H.drawPic(ctx, ex, Math.min(W, H2) * 0.16); ctx.restore(); }
+    if (ex && !fig) { ctx.save(); ctx.translate(port ? W / 2 : box.x + box.w + W * 0.1, port ? ly + H2 * 0.16 : box.y + box.h * 0.7); ctx.scale(TK.back(k), TK.back(k)); H.drawPic(ctx, ex, Math.min(W, H2) * 0.16); ctx.restore(); }
   }
   ctx.restore();
-  twins.forEach((t, i) => TK.twin(t.kind, alive ? TK.partyPose(i) : t.hop >= 0 ? 'wow' : 'idle', t.x, t.yb - TK.hopY(t.hop, t.h * 0.2) - (alive ? TK.bob(i * 1.5, t.h * 0.1, 6) : TK.bob(i * 1.5, t.h * 0.02)), t.h, { face: i ? 'left' : 'right' }));
+  twins.forEach((t, i) => TK.twin(t.kind, alive ? TK.partyPose(i) : t.hop >= 0 ? 'wow' : 'idle', t.x, t.yb - TK.hopY(t.hop, t.h * 0.2) - (alive ? TK.bob(i * 1.5, t.h * 0.1, 6) : TK.bob(i * 1.5, t.h * 0.02)), t.h, { shadow: true, face: i ? 'left' : 'right' }));
   TK.drawParts();
 }
 

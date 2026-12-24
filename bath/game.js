@@ -244,5 +244,6 @@ window.__demo = () => {
   for (let k = 0; k <= 8; k++) pts.push({ x: p.x + (k % 2 ? 1 : -1) * p.r * 1.4, y: p.y + (k - 4) * p.r * 0.08 });
   return { kind: 'path', pts, say: '쓱쓱 문질러 봐!' };
 };
+if (window.TKMusic) TKMusic.play('garden');   // 잔잔한 배경음악 (music.js)
 TK.start({ resize: layout, init() { newRound(); }, update, draw });
 })();

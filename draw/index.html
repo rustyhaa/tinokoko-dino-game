@@ -111,9 +111,10 @@
     .size { width: 46px; height: 46px; }
   }
   /* 세로 화면·좁은 화면(탭 A8 세로 800px 등): 글자는 숨기고 그림 버튼만, 크기는 화면 폭에 맞춰 한 줄에 다 들어가게.
-     버튼 16개(도구 5·색 8·굵기 3) → 한 칸 --u = (화면 폭 - 집 버튼·여백·간격) / 16 */
+     버튼 18개(도구 7·색 8·굵기 3) → 한 칸 --u = (화면 폭 - 집 버튼·여백·간격) / 18 */
+  @media (max-width: 1440px) { .tool[data-tool=rainbow] .lb, .tool[data-tool=star] .lb { display: none; } .tool[data-tool=rainbow] .em, .tool[data-tool=star] .em { margin: 0; } }
   @media (max-width: 1099px) {
-    :root { --u: clamp(30px, calc((100vw - 210px) / 16), 46px); }
+    :root { --u: clamp(30px, calc((100vw - 226px) / 18), 46px); }
     #toolbar { gap: 8px; padding-left: 80px; overflow-x: auto; scrollbar-width: none; }
     #toolbar::-webkit-scrollbar { display: none; }
     .group { gap: 4px; }
@@ -131,6 +132,8 @@
   <div id="toolbar">
     <div class="group" role="group" aria-label="도구">
       <button class="tool" type="button" data-tool="pen" aria-label="펜" aria-pressed="true"><span class="em">✏️</span><span class="lb">펜</span></button>
+      <button class="tool" type="button" data-tool="rainbow" aria-label="무지개 펜" aria-pressed="false"><span class="em">🌈</span><span class="lb">무지개</span></button>
+      <button class="tool" type="button" data-tool="star" aria-label="별 펜" aria-pressed="false"><span class="em">⭐</span><span class="lb">별</span></button>
       <button class="tool" type="button" data-tool="eraser" aria-label="지우개" aria-pressed="false"><span class="em">🧽</span><span class="lb">지우개</span></button>
     </div>
     <div class="group" id="colors" role="group" aria-label="색깔"></div>
@@ -231,8 +234,55 @@
     c.strokeStyle = s.color;
     c.fillStyle = s.color;
   }
+  // 무지개·별 펜: 지나온 길이에 맞춰 색이 바뀌거나 별이 찍힘 (선 목록만 있으면 언제든 똑같이 다시 그려짐)
+  const STARS = ['#F2C94C', '#FF8FA8', '#7CC6F2', '#8FD694', '#C79BF2'];
+  function starAt(c, x, y, r, n) {
+    c.beginPath();
+    for (let i = 0; i < 10; i++) {
+      const a = -Math.PI / 2 + i * Math.PI / 5 + n * 0.7, q = i % 2 ? r * 0.5 : r;
+      c.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q);
+    }
+    c.closePath();
+    c.fillStyle = STARS[n % STARS.length];
+    c.strokeStyle = '#5A4636';
+    c.lineWidth = Math.max(1.2, r * 0.12);
+    c.lineJoin = 'round';
+    c.fill();
+    c.stroke();
+  }
+  function drawMagic(c, s, from) {   // from: 이 점 번호부터 이어 그리기. 길이는 s.len, 별 개수는 s.n 에 기억
+    const p = s.pts;
+    if (!from) {
+      s.len = 0;
+      s.n = 0;
+      if (s.kind === 'star') starAt(c, p[0], p[1], s.w * 0.9 + 5, s.n++);
+      else { c.fillStyle = 'hsl(0,90%,62%)'; c.beginPath(); c.arc(p[0], p[1], s.w / 2, 0, Math.PI * 2); c.fill(); }
+      from = 2;
+    }
+    const gap = s.w * 1.9 + 12;
+    c.lineCap = 'round';
+    for (let i = from; i < p.length; i += 2) {
+      const dx = p[i] - p[i - 2], dy = p[i + 1] - p[i - 1], d = Math.hypot(dx, dy);
+      if (!d) continue;
+      if (s.kind === 'star') {
+        while (s.n * gap <= s.len + d) { const t = (s.n * gap - s.len) / d; starAt(c, p[i - 2] + dx * t, p[i - 1] + dy * t, s.w * 0.9 + 5, s.n++); }
+      } else {
+        const k = Math.max(1, Math.ceil(d / 6));
+        c.lineWidth = s.w;
+        for (let q = 0; q < k; q++) {
+          c.strokeStyle = 'hsl(' + ((s.len + d * q / k) * 0.8 % 360) + ',90%,62%)';
+          c.beginPath();
+          c.moveTo(p[i - 2] + dx * q / k, p[i - 1] + dy * q / k);
+          c.lineTo(p[i - 2] + dx * (q + 1) / k, p[i - 1] + dy * (q + 1) / k);
+          c.stroke();
+        }
+      }
+      s.len += d;
+    }
+  }
   function drawStroke(c, s) {
     const p = s.pts;
+    if (s.kind) { drawMagic(c, s, 0); return; }
     strokeStyle(c, s);
     c.beginPath();
     if (p.length === 2) {
@@ -252,7 +302,7 @@
     for (let i = 0; i < strokes.length; i++) drawStroke(ctx, strokes[i]);
   }
   function boxOf(s) {
-    const p = s.pts, r = s.w / 2;
+    const p = s.pts, r = s.kind === 'star' ? s.w * 0.9 + 6 : s.w / 2;
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
     for (let i = 0; i < p.length; i += 2) {
       if (p[i] < x0) x0 = p[i];
@@ -362,7 +412,7 @@
       eraseAlong(p.x, p.y, p.x, p.y);
       return;
     }
-    const s = { color: state.color, w: state.size, pts: [p.x, p.y], box: null };
+    const s = { kind: state.tool === 'pen' ? '' : state.tool, color: state.color, w: state.size, pts: [p.x, p.y], box: null };
     cur = { id: e.pointerId, s: s };
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     drawStroke(ctx, s); // 콕 찍기만 해도 점이 찍히게
@@ -381,6 +431,12 @@
     }
     const s = cur.s, pts = s.pts;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (s.kind) {
+      const from = pts.length;
+      evs.forEach(function (ev) { const p = pos(ev); pts.push(p.x, p.y); });
+      drawMagic(ctx, s, from);
+      return;
+    }
     strokeStyle(ctx, s);
     ctx.beginPath();
     ctx.moveTo(pts[pts.length - 2], pts[pts.length - 1]);
@@ -444,6 +500,7 @@
 })();
 </script>
 <script src="../shared/hangul.js"></script>
+<script src="../shared/life.js"></script>
 <script>window.TK_FRAME = { demo: false };</script>
 <script src="../shared/frame.js"></script>
 </body>

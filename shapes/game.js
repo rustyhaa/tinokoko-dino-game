@@ -134,7 +134,7 @@ function draw() {
     ctx.save(); ctx.translate(x, y + big * 0.5 * sc); ctx.rotate(Math.sin(TK.T * 7) * 0.08 * (t < 0.78 ? 1 : 0)); H.drawPic(ctx, p.ex, big * sc); ctx.restore();
     if (t > 0.2 && t < 0.8) H.drawTag(ctx, p.ex, cx, cy + big * 0.66, S * 0.42, { hi: H.hi(p.ex) });
   });
-  twins.forEach((t, i) => TK.twin(t.kind, phase === 'party' ? TK.partyPose(i) : t.hop >= 0 ? 'point' : 'idle', t.x, t.yb - TK.hopY(t.hop, t.h * 0.2) - (phase === 'party' ? TK.bob(i * 1.5, t.h * 0.1, 7) : TK.bob(i * 1.5, t.h * 0.02)), t.h, { face: i ? 'left' : 'right', hop: t.hop }));
+  twins.forEach((t, i) => TK.twin(t.kind, phase === 'party' ? TK.partyPose(i) : t.hop >= 0 ? 'point' : 'idle', t.x, t.yb - TK.hopY(t.hop, t.h * 0.2) - (phase === 'party' ? TK.bob(i * 1.5, t.h * 0.1, 7) : TK.bob(i * 1.5, t.h * 0.02)), t.h, { shadow: true, face: i ? 'left' : 'right', hop: t.hop }));
   pieces.filter(p => p.st !== 'placed').forEach(p => {
     const sc = p.st === 'appear' ? TK.back(p.t) : p.st === 'drag' ? 1.15 : 1, wg = p.wig > 0 ? Math.sin(p.wig * 40) * 0.15 : 0;
     ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(wg);

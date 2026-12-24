@@ -7,6 +7,7 @@
 (() => {
 const { ctx, ell, clamp, sfx } = TK;
 let phase = 'play', phaseT = 0, rounds = 0, lastWord = '', word = null, prints = [], next = 0;
+let breach = -1;
 let start = { x: 0, y: 0 }, whale = { x: 0, y: 0, up: 0, kind: '고래' }, sea = {}, ps = 60, ps0 = 60, port = false, hz = 0.42;
 const twins = [{ kind: 'tino' }, { kind: 'coco' }];
 const clouds = Array.from({ length: 4 }, (_, i) => ({ x: Math.random(), y: 0.06 + Math.random() * 0.14, s: 0.7 + Math.random() * 0.6, v: 0.004 + i * 0.002 }));
@@ -73,7 +74,7 @@ function step() {
 function land(t) {   // 뛴 친구가 발자국에 닿음: 쿵 + 글자 소리
   const p = prints[t.at]; if (!p || p.lit) return;
   p.lit = true; p.glow = 1;
-  TK.tone(110, 0, 0.25, 'sine', 0.3, 60); TK.noise(0.18, 300, 0.25);
+  sfx.stomp(); TK.shake(0.45);
   TK.drops(p.x, p.y, [200, 170, 120], 8, 0.6); TK.spark(p.x, p.y - ps * 0.3, [255, 240, 170], 6, 0.6);
   H.saySyl(p.s);
   if (t.at === prints.length - 1) { phase = 'shore'; phaseT = 0; }
@@ -103,7 +104,10 @@ function update(dt) {
   prints.forEach(p => { if (p.wig >= 0) { p.wig += dt / 0.4; if (p.wig > 1) p.wig = -1; } p.glow = Math.max(0, p.glow - dt * 1.5); });
   if (phase === 'shore') {
     whale.up = Math.min(1, whale.up + dt / 0.8);
-    if (phaseT > 0.9) { phase = 'party'; phaseT = 0; spout(); sfx.fanfare(); setTimeout(() => { H.read(word.w); TK.wordPop(word.w, TK.W / 2, TK.H * 0.42); }, 500); twins.forEach(t => t.happy = 1.2); }
+    if (phaseT > 0.9) { phase = 'party'; phaseT = 0; breach = 0; spout(); sfx.spout(); sfx.fanfare(); setTimeout(() => { H.read(word.w); TK.wordPop(word.w, TK.W / 2, TK.H * 0.42); }, 500); twins.forEach(t => t.happy = 1.2); }
+  }
+  if (breach >= 0) {   // 고래가 물 밖으로 크게 솟구쳤다가 첨벙
+    breach += dt / 1.5; if (breach >= 1) { breach = -1; const q = { x: whale.x, y: whale.y }; for (let k = 0; k < 3; k++) TK.drops(q.x + (k - 1) * whaleSize() * 0.4, q.y, [190, 230, 255], 12, 1.7); sfx.splash(); sfx.stomp(); TK.shake(0.8); }
   }
   if (phase === 'party') {
     TK.confetti(dt * 0.6);
@@ -154,7 +158,7 @@ function draw() {
   const W = TK.W, H2 = TK.H, alive = phase === 'party' || phase === 'shore';
   // 손그림 배경: 가로는 그림 속 바다에서 고래가 솟고, 세로는 그림 위 아래쪽에 바다를 덧그림
   const art = H.drawBg(ctx, 'bg_steps', 0, 0, W, H2, port ? 0.35 : 0.5, 0.55);
-  if (art && !port) { const q = art.pt(0.9, 0.47); whale.x = Math.min(q.x, W - whaleSize() * 0.55); whale.y = q.y; }
+  if (art && !port) { const q = art.pt(0.9, 0.47); whale.x = Math.min(q.x, W - whaleSize() * 0.72); whale.y = q.y; }
   if (!art) {
   ctx.fillStyle = TK.grad(0, H2 * hz, '#8fd4ff', '#d8f1ff'); ctx.fillRect(0, 0, W, H2);
   ell(W * 0.12, H2 * 0.12, Math.min(W, H2) * 0.06, Math.min(W, H2) * 0.06); ctx.fillStyle = '#ffe27a'; ctx.fill();
@@ -179,7 +183,8 @@ function draw() {
   if (whale.up > 0) {
     const ws = whaleSize(), k = TK.ease(whale.up);
     ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, whale.y); ctx.clip();
-    ctx.translate(whale.x, whale.y + ws * (1 - k) * 0.9); H.drawPic(ctx, whale.kind, ws); ctx.restore();
+    const lp = breach >= 0 ? Math.sin(Math.PI * breach) : 0;
+    ctx.translate(whale.x - lp * ws * 0.3, whale.y + ws * (1 - k) * 0.9 - lp * ws * 1.5); if (lp) ctx.rotate((breach - 0.5) * -1.1); H.drawPic(ctx, whale.kind, ws * (1 + lp * 0.35)); ctx.restore();
     ctx.fillStyle = 'rgba(255,255,255,.7)'; ell(whale.x, whale.y, ws * 0.6, ws * 0.08); ctx.fill();
   }
   // 발자국
