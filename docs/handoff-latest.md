@@ -51,7 +51,7 @@
 - 새 게임 `book/` 공룡·고래 그림책 (메인 카드). 놀이터 카드 그림은 build_games.ICON_ART (손그림 배경+그림).
 - 그림은 처음 쓰일 때 받음(H.preload, pick 이 미리 부름). 단어 전체 강조는 1.06배(겹침 방지). 목욕 이름표 폭 맞춤.
 - 정원·목욕·이름 방울 손그림 연결 (sheet8·9, bgsheet3). H.drawObj(o_ 물건). 새 단어 딸기·당근·호박·튤립·해바라기·벌.
-- 고도화 1차: TK.flash(판 전환)·TK.wordPop(단어 완성)·TK.twin hop 찌그러짐. 실로폰 따라 치기(학교종), 자음 짝꿍 그림 크게 튀어나오기. 예전 게임 2개는 놀이터 '예전 게임' 카드로.
+- 고도화 1차: TK.flash(판 전환)·TK.wordPop(단어 완성)·TK.twin hop 찌그러짐. 실로폰 따라 치기(비행기 선율), 자음 짝꿍 그림 크게 튀어나오기. 예전 게임 2개는 놀이터 '예전 게임' 카드로.
 - 동작 16(TK.twin 새 자세 clap·cheer·point·wow·splash·sniff·thumb·sleep, TK.partyPose)·부품(풍선·깃발·결승선·악기·음표·별·글자판·이름표 3분할·하트) 적용. 발자국(o_foot)·실로폰(o_xylo)·잠(sleep)은 아직 안 씀.
 
 ## 2026-12-23 쉬운 단어·되풀이·녹음 (브랜치 claude/busy-mendel-xmba0y, 배포 전)
