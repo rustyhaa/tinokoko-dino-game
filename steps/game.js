@@ -104,7 +104,7 @@ function update(dt) {
   prints.forEach(p => { if (p.wig >= 0) { p.wig += dt / 0.4; if (p.wig > 1) p.wig = -1; } p.glow = Math.max(0, p.glow - dt * 1.5); });
   if (phase === 'shore') {
     whale.up = Math.min(1, whale.up + dt / 0.8);
-    if (phaseT > 0.9) { phase = 'party'; phaseT = 0; breach = 0; spout(); sfx.spout(); sfx.fanfare(); setTimeout(() => { H.read(word.w); TK.wordPop(word.w, TK.W / 2, TK.H * 0.42); }, 500); twins.forEach(t => t.happy = 1.2); }
+    if (phaseT > 0.9) { phase = 'party'; phaseT = 0; breach = 0; spout(); sfx.spout(); sfx.fanfare(); setTimeout(() => { H.read(word.w); TK.wordPop(word.w, TK.W * (port ? 0.5 : 0.27), TK.H * (port ? 0.3 : 0.36))   /* 끝에 서 있는 아이들 얼굴을 덮지 않는 자리 */; }, 500); twins.forEach(t => t.happy = 1.2); }
   }
   if (breach >= 0) {   // 고래가 물 밖으로 크게 솟구쳤다가 첨벙
     breach += dt / 1.5; if (breach >= 1) { breach = -1; const q = { x: whale.x, y: whale.y }; for (let k = 0; k < 3; k++) TK.drops(q.x + (k - 1) * whaleSize() * 0.4, q.y, [190, 230, 255], 12, 1.7); sfx.splash(); sfx.stomp(); TK.shake(0.8); }

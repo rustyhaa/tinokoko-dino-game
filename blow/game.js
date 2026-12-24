@@ -74,6 +74,7 @@ function micLevel() {
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden && mic && mic.st) { mic.st.getTracks().forEach(t => t.stop()); mic = null; addEventListener('pointerup', startMic, { once: true }); } });
 
+let finOn = false;   // 절정 장면(finale.js)을 보여 주는 중
 function update(dt) {
   phaseT += dt;
   twins.forEach(t => { if (t.hop >= 0) { t.hop += dt / 0.5; if (t.hop > 1) t.hop = -1; } });
@@ -99,7 +100,7 @@ function update(dt) {
   if (phase === 'play' && got.length && got.every(Boolean)) { phase = 'party'; phaseT = 0; sfx.fanfare(); setTimeout(() => { HG.read(target); TK.wordPop(target, TK.W / 2, TK.H * 0.5); }, 400); twins.forEach(t => t.hop = 0); }
   if (phase === 'party') {
     if (Math.random() < dt * 14) bubbles.push({ x: rand(0, TK.W), y: TK.H + 30, r: rand(RMAX * 0.15, RMAX * 0.4), vy: -rand(90, 160) * TK.U, vx: rand(-20, 20) * TK.U, ph: rand(0, 6.28), h: hue(), si: -1, age: 0 });
-    if (phaseT > 4) { phase = 'play'; phaseT = 0; rounds++; bubbles = bubbles.filter(b => b.si < 0); newName(); TK.flash(); sfx.sparkle(); }
+    if (phaseT > 3.4 && !finOn) { finOn = true; FIN.run('balloon', { friends: [target, TK.pick(['고래', '나비', '병아리'])], word: target }, () => { finOn = false; phase = 'play'; phaseT = 0; rounds++; bubbles = bubbles.filter(b => b.si < 0); newName(); TK.flash(); sfx.sparkle(); }); }
   }
 }
 

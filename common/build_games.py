@@ -75,6 +75,7 @@ HTML = """<!doctype html>
 <script src="../shared/tk.js"></script>
 <script src="../shared/hangul.js"></script>
 <script src="../shared/life.js"></script>
+<script src="../shared/finale.js"></script>
 <script src="../shared/music.js"></script>
 {extra}<script src="game.js"></script>
 <script src="../shared/frame.js"></script>
@@ -360,7 +361,7 @@ def build():
                      {'src': '../shared/icons/icon-512.png', 'sizes': '512x512', 'type': 'image/png', 'purpose': 'maskable'}]}
     write(os.path.join(ROOT, 'games', 'manifest.webmanifest'), json.dumps(man, ensure_ascii=False, indent=2) + '\n')
     # 사이트 맨 위 sw.js: 놀이터에 필요한 파일 전부
-    files = ['index.html', 'games/', 'games/index.html', 'games/manifest.webmanifest', 'shared/tk.js', 'shared/frame.js', 'shared/hangul.js', 'shared/life.js', 'shared/music.js', 'shared/play.js']
+    files = ['index.html', 'games/', 'games/index.html', 'games/manifest.webmanifest', 'shared/tk.js', 'shared/frame.js', 'shared/hangul.js', 'shared/life.js', 'shared/finale.js', 'shared/music.js', 'shared/play.js']
     files += ['shared/fonts/Pretendard-Medium.woff2', 'shared/fonts/Pretendard-ExtraBold.woff2']   # 놀이터·그림그리기 글씨
     vdir = os.path.join(ROOT, 'shared', 'voice')   # 번들 음성(문장·징글 포함)도 오프라인 저장에 포함
     if os.path.isdir(vdir):

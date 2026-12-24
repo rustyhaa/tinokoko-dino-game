@@ -61,6 +61,7 @@ TK.input({
   key() { const q = pieces.find(q => q.st === 'home'); if (q && phase === 'play') snap(q); },
 });
 
+let finOn = false;   // 절정 장면(finale.js)을 보여 주는 중
 function update(dt) {
   phaseT += dt;
   twins.forEach(t => { if (t.hop >= 0) { t.hop += dt / 0.5; if (t.hop > 1) t.hop = -1; } });
@@ -75,7 +76,7 @@ function update(dt) {
     }
   });
   if (phase === 'play' && pieces.length && pieces.every(p => p.st === 'placed')) { phase = 'party'; phaseT = 0; sfx.fanfare(); twins.forEach(t => t.hop = 0); }
-  if (phase === 'party') { TK.confetti(dt); if (phaseT > 3.6) { phase = 'play'; phaseT = 0; rounds++; newSet(); TK.flash(); sfx.sparkle(); } }
+  if (phase === 'party') { TK.confetti(dt); if (phaseT > 3.2 && !finOn) { finOn = true; FIN.run('train', { friends: pieces.map(p => p.ex), letters: mode === 'jamo' ? pieces.map(p => p.key) : [] }, () => { finOn = false; phase = 'play'; phaseT = 0; rounds++; newSet(); TK.flash(); sfx.sparkle(); }); } }
 }
 
 // 조각 하나 그리기 (가운데 x,y). sil: 그림자
@@ -113,23 +114,23 @@ function draw() {
     if (!p || p.st !== 'placed') piece(p || { key: s.key }, s.x, s.y, 1, true);
     // 이름표: 자음은 이름(기역), 그림은 단어 — 맞추면 진하게, 그전엔 흐리게
     const label = mode === 'jamo' ? H.JAMO_NAME[s.key] : s.key, done = p && p.st === 'placed';
-    if (mode === 'word' || done) H.drawWord(ctx, label, s.x, s.y + S * 1.15, S * 0.36, { hi: done ? H.hi(label === s.key ? s.key : label) : -1, color: done ? '#2b3550' : 'rgba(43,53,80,.35)' });
+    if (mode === 'word' || done) H.drawWord(ctx, label, s.x, s.y + S * 1.4, S * 0.36, { hi: done ? H.hi(label === s.key ? s.key : label) : -1, color: done ? '#2b3550' : 'rgba(43,53,80,.35)' });
   });
   pieces.filter(p => p.st === 'placed').forEach(p => {
     piece(p, p.x, p.y, 1 + p.pulse * 0.2, false, alive);
     if (mode === 'jamo' && p.ex) {   // 이 자음으로 시작하는 그림이 옆에 톡
       const k = clamp((TK.T - p.shown) / 0.4, 0, 1);   // 블록 오른쪽 아래 모서리에 작게 (옆 칸과 안 겹치게)
-      ctx.save(); ctx.translate(p.x + S * 0.62, p.y + S * 0.98); ctx.scale(TK.back(k), TK.back(k)); H.drawPic(ctx, p.ex, S * 0.8); ctx.restore();
+      ctx.save(); ctx.translate(p.x + S * 0.95, p.y + S * 1.02); ctx.scale(TK.back(k), TK.back(k)); H.drawPic(ctx, p.ex, S * 0.62); ctx.restore();
     }
   });
   // 방금 맞춘 자음: 그 자음으로 시작하는 그림이 판 가운데로 크게 튀어나와 이름표와 함께 춤추고 → 블록 옆 제자리로
   pieces.filter(p => p.st === 'placed' && mode === 'jamo' && p.ex && TK.T - p.rev < 1.7).forEach(p => {
     const t = (TK.T - p.rev) / 1.7, port = TK.W < TK.H, cx = TK.W / 2, cy = TK.H * (port ? 0.33 : 0.36), big = S * (port ? 3.0 : 2.8);
-    const ex = p.x + S * 0.62, ey = p.y + S * 0.98;
+    const ex = p.x + S * 0.95, ey = p.y + S * 1.02;
     let x, y, sc;
     if (t < 0.22) { const e = TK.back(t / 0.22); x = TK.lerp(p.x, cx, e); y = TK.lerp(p.y, cy, e); sc = TK.lerp(0.3, 1, e); }
     else if (t < 0.78) { x = cx; y = cy - Math.abs(Math.sin((t - 0.22) * 14)) * S * 0.25; sc = 1; }
-    else { const e = TK.ease((t - 0.78) / 0.22); x = TK.lerp(cx, ex, e); y = TK.lerp(cy, ey, e); sc = TK.lerp(1, 0.8 / 3, e); }
+    else { const e = TK.ease((t - 0.78) / 0.22); x = TK.lerp(cx, ex, e); y = TK.lerp(cy, ey, e); sc = TK.lerp(1, 0.62 / 3, e); }
     ctx.save(); ctx.globalAlpha = 0.9; ell(cx, cy + big * 0.05, big * 0.75 * (t < 0.78 ? 1 : 1 - (t - 0.78) / 0.22), big * 0.75 * (t < 0.78 ? 1 : 1 - (t - 0.78) / 0.22)); ctx.fillStyle = 'rgba(255,250,235,.85)'; ctx.fill(); ctx.restore();
     ctx.save(); ctx.translate(x, y + big * 0.5 * sc); ctx.rotate(Math.sin(TK.T * 7) * 0.08 * (t < 0.78 ? 1 : 0)); H.drawPic(ctx, p.ex, big * sc); ctx.restore();
     if (t > 0.2 && t < 0.8) H.drawTag(ctx, p.ex, cx, cy + big * 0.66, S * 0.42, { hi: H.hi(p.ex) });
