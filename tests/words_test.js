@@ -53,7 +53,7 @@ srv.listen(0, async () => {
     const p = await open('games/', { names: ['하늘', ''], stage: 2, focus: ['ㄱ'], fav: ['공룡', '고래'] });
     await p.screenshot({ path: OUT + '/w_home.png' });
     const fit = await p.evaluate(() => { const g = document.getElementById('grid'); return { n: g.children.length, sh: g.scrollHeight, ch: g.clientHeight }; });
-    ok('카드 16개가 탭 A8 가로 한 화면에', fit.n === 16 && fit.sh <= fit.ch, fit);
+    ok('카드 17개가 탭 A8 가로 한 화면에', fit.n === 17 && fit.sh <= fit.ch, fit);
     await p.click('#gear'); ok('이번 주 단어 표시', /이번 주 단어: ./.test(await p.textContent('#weekWords')), await p.textContent('#weekWords'));
     await p.click('#voiceBox summary'); ok('처음엔 녹음 0개', (await p.textContent('#recState')) === '녹음한 글자 0개', await p.textContent('#recState'));
     await p.click('#wizBtn'); ok('첫 순서는 아이 이름', (await p.textContent('#wizWord')) === '하늘');

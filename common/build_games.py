@@ -48,6 +48,8 @@ GAMES = {   # 엔진(tk.js)으로 만든 게임
 }
 EXTRA_JS = {'meet': ['play.js']}   # 공통 놀이 틀(shared/play.js)을 쓰는 게임
 COLORING = ['coloring/', 'coloring/index.html', 'coloring/icon.png'] + ['coloring/pages/%s.png' % p for p in ('hello', 'yay', 'tino', 'coco')]   # 색칠 놀이: 직접 작성, 오프라인 저장 목록에만 넣음
+# 대항해: 직접 작성. 저장 목록 맨 뒤에 둬 놀이터가 먼저 채워진다 (안 쓰는 그림 두 장은 뺌)
+VOYAGE = ['voyage/'] + sorted('voyage/' + f for f in os.listdir(os.path.join(ROOT, 'voyage')) if f.endswith(('.html', '.js', '.woff2'))) + sorted('voyage/%s/%s' % (d, f) for d in ('img', 'snd') for f in os.listdir(os.path.join(ROOT, 'voyage', d)) if f not in ('cloudy.webp', 'drum.webp'))
 STANDALONE = ['rainbow-bubbles', 'peekaboo', 'draw']   # draw: 그림그리기 (엔진 없이 혼자 도는 그림판)
 THREE_D = []   # three.js 3D 판 — 2026-11-08 느려서 폐기 (기록: docs/three-review/)
 
@@ -381,7 +383,7 @@ def build():
     for name in list(GAMES) + STANDALONE:
         files += [name + '/', name + '/index.html', name + '/icons/icon-192.png']
         if name in GAMES: files.append(name + '/game.js')
-    files += COLORING
+    files += COLORING + VOYAGE
     h = hashlib.md5()
     for f in files:
         p = os.path.join(ROOT, f, 'index.html') if f.endswith('/') else os.path.join(ROOT, f)

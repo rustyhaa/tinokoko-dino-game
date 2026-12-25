@@ -84,10 +84,11 @@ const waitFull = async p => { const t0 = Date.now(); while (Date.now() - t0 < 40
     ok('앱 등록은 하나', R.pwa.rootActive === '/ true' && R.pwa.regsAfter.join() === '/', R.pwa);
     await waitFull(p);
     await ctx.setOffline(true);
-    for (const g of GAMES.concat(['games', 'coloring'])) {
+    for (const g of GAMES.concat(['games', 'coloring', 'voyage'])) {
       const on = await p.goto(B + g + '/').then(r => r && r.ok()).catch(() => false); await p.waitForTimeout(700);
       const sprites = await p.evaluate(async () => { let n = 0; for (const s of ['tino_jump_v2', 'coco_jump_v2']) { const r = await fetch('../shared/assets/' + s + '.webp').catch(() => null); if (r && r.ok) n++; } return n; });
       ok('비행기 모드 ' + g, on && sprites === 2, { on, sprites });
+      if (g === 'voyage') ok('비행기 모드 대항해 그림·소리 전부', await p.waitForSelector('#title.ready', { timeout: 20000 }).then(() => p.evaluate(async () => { for (const f of ['img/narwhal.webp', 'img/orca.webp', 'snd/v_where.mp3', 'jua.woff2']) if (!(await fetch(f).catch(() => 0)).ok) return false; return true; })).catch(() => false));
     }
     await ctx.close();
   }
