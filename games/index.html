@@ -75,7 +75,7 @@
   @keyframes wig{from{transform:rotate(-1.4deg)}to{transform:rotate(1.4deg)}}
   @keyframes hop{0%,100%{transform:translateY(0) scale(1.05,.94)}45%{transform:translateY(-20px) scale(.97,1.04)}}
   @keyframes bub{from{transform:scale(.6);opacity:0}to{transform:none;opacity:1}}
-  @media (min-width:1100px){#grid{grid-template-columns:repeat(6,minmax(0,1fr))}}   /* 카드 16개가 탭 A8 가로 한 화면에 */
+  @media (min-width:1100px){#grid{grid-template-columns:repeat(6,minmax(0,1fr))}}   /* 카드 17개가 탭 A8 가로 한 화면에 */
   @media (max-width:1000px){#grid{grid-template-columns:repeat(4,minmax(0,1fr))}.l1{font-size:52px}.l2{font-size:29px}}
   @media (max-width:700px){#bubble{display:none}.top{height:112px;gap:10px;padding-left:14px;padding-right:14px}#grid{top:112px;padding-left:14px;padding-right:14px;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:140px;gap:14px 12px}.twin,.twin img{height:84px}.twins{height:86px}.l1{font-size:42px}.l2{font-size:23px}
     .card span{font-size:16px;padding:5px 11px 6px}#gear{width:54px;height:54px}}
@@ -154,6 +154,7 @@
     <a class="card" href="../blow/" data-id="blow" draggable="false" style="--bg:url(../shared/cards/blow_bg.webp)"><img src="../shared/cards/blow.webp" alt="" draggable="false"><span>내 이름 방울</span></a>
     <a class="card" href="../rainbow-bubbles/" data-id="rainbow" draggable="false" style="--bg:url(../shared/cards/rainbow_bg.webp)"><img src="../shared/cards/rainbow.webp" alt="" draggable="false"><span>가나다 방울</span></a>
     <a class="card" href="../" data-id="runner" draggable="false" style="--bg:url(../shared/cards/runner_bg.webp)"><img src="../shared/cards/runner.webp" alt="" draggable="false"><span>예전 달리기</span></a>
+    <a class="card" href="../voyage/?from=play" data-id="voyage" draggable="false" style="--bg:url(../shared/cards/voyage_bg.webp)"><img src="../shared/cards/voyage.webp" alt="" draggable="false"><span>대항해</span></a>
 </main>
 
 <button id="shade" type="button" aria-label="설정 닫기" hidden></button>
@@ -594,7 +595,7 @@ if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
     hill(hillY + 6, 3, 9, night ? '#1d3f56' : time === 'dusk' ? '#b28a3d' : '#7cc152');
     const g = c.createLinearGradient(0, hillY, 0, HH); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, night ? 'rgba(8,16,34,.5)' : 'rgba(40,96,34,.45)'); c.fillStyle = g; c.fillRect(0, hillY + 14, W, HH);
     // 카드가 없는 아래쪽 풀밭에 나무·꽃·공룡알
-    if (W >= 700) for (const [n, x, y, h] of [['나무', .745, .93, 162], ['o_flowers', .7, .985, 62], ['o_bush', .955, .965, 96], ['o_dinoegg', .855, .985, 118], ['o_flowers', .93, .995, 58]]) { const im = n[0] === 'o' ? H.lazyImg(n) : H.picImg(n); if (!im) continue; const w = h * im.naturalWidth / im.naturalHeight; c.save(); c.translate(W * x, HH * y); c.rotate(Math.sin(t * 1.3 + x * 20) * .02); if (night) c.globalAlpha = .75; c.drawImage(im, -w / 2, -h, w, h); c.restore(); }
+    if (W >= 700) for (const [n, x, y, h] of [['나무', .925, .935, 168], ['o_flowers', .7, .985, 62], ['o_bush', .77, .985, 84], ['o_dinoegg', .855, .985, 118], ['o_flowers', .965, .99, 58]]) { const im = n[0] === 'o' ? H.lazyImg(n) : H.picImg(n); if (!im) continue; const w = h * im.naturalWidth / im.naturalHeight; c.save(); c.translate(W * x, HH * y); c.rotate(Math.sin(t * 1.3 + x * 20) * .02); if (night) c.globalAlpha = .75; c.drawImage(im, -w / 2, -h, w, h); c.restore(); }
   }
   function loop(ts) {
     requestAnimationFrame(loop); if (document.hidden || document.body.classList.contains('sheet-open')) return;

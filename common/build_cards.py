@@ -49,8 +49,21 @@ C = {
     'garden': ('bg_garden', .75, [('o_dinoegg', 110, 285, 150, 0), ('딸기', 225, 210, 110, 0), ('당근', 300, 215, 130, 0), ('o_basket', 262, 294, 165, 0)]),
     'blow': ('bg_sky', .7, [('coco_present', 130, 294, 215, 0), (letter('하', 120, B), 300, 170, 0, 0), (letter('늘', 92, V), 345, 262, 0, 0)]),
     'rainbow': ('bg_sea', .8, [(letter('가', 128, R), 105, 170, 0, 0), (letter('나', 112, Y), 350, 270, 0, 0), (letter('다', 96, G), 95, 285, 0, 0), ('돌고래', 235, 285, 215, 0)]),
+    'voyage': (((38, 72, 142), (150, 205, 232)), 0, []),   # 대항해: 배경 지구본·거북배는 make 안에서 voyage/img 그림으로
     'runner': ('bg_pk_beach', .6, [('o_rock', 320, 292, 95, 0), ('tino_jump', 165, 270, 225, 0)]),
 }
+
+
+def globe(b):   # 대항해 카드 배경: 별밤에 뜬 지구 (voyage/img/world.webp 를 둥글게)
+    import numpy as np
+    m = np.asarray(Image.open(P('voyage', 'img', 'world.webp')).convert('RGB')).astype(float); S = 2; R, cx, cy, lon0, lat0 = 232 * S, 210 * S, 318 * S, 3.0, .3
+    y, x = np.mgrid[0:H * S, 0:W * S].astype(float); u, v = (x - cx) / R, (cy - y) / R; r2 = u * u + v * v; z = np.sqrt(np.clip(1 - r2, 0, 1))
+    lat = np.arcsin(np.clip(v * np.cos(lat0) + z * np.sin(lat0), -1, 1)); lon = lon0 + np.arctan2(u, z * np.cos(lat0) - v * np.sin(lat0))
+    c = m[np.clip(((.5 - lat / np.pi) * m.shape[0]).astype(int), 0, m.shape[0] - 1), ((lon / (2 * np.pi) + .5) % 1 * m.shape[1]).astype(int)] * (.72 + .34 * z)[..., None]
+    o = np.asarray(b.resize((W * S, H * S))).astype(float); d = np.sqrt(r2); g = np.clip(1 - (d - 1) / .26, 0, 1)[..., None] ** 2 * .75; o = o * (1 - g) + np.array([190, 232, 255.]) * g
+    a = np.clip((1 - d) * R / 2, 0, 1)[..., None]; im = Image.fromarray(np.clip(o * (1 - a) + c * a, 0, 255).astype('uint8')); dr = ImageDraw.Draw(im)
+    for sx, sy, s in ((40, 44, 3), (92, 98, 2), (24, 150, 2), (150, 26, 2), (392, 60, 3), (352, 22, 2), (398, 150, 2), (300, 44, 2), (66, 18, 2)): dr.ellipse([(sx - s) * S, (sy - s) * S, (sx + s) * S, (sy + s) * S], fill=(255, 250, 225))
+    return im.resize((W, H), Image.LANCZOS)
 
 
 def put(im, what, x, yb, h, flip):
@@ -71,6 +84,7 @@ def make(id):
     else:
         b = Image.new('RGB', (W, H)); d = ImageDraw.Draw(b)
         for y in range(H): d.line([(0, y), (W, y)], fill=tuple(round(bg[0][i] + (bg[1][i] - bg[0][i]) * y / H) for i in range(3)))
+    if id == 'voyage': b = globe(b)
     os.makedirs(P('shared', 'cards'), exist_ok=True); b.save(P('shared', 'cards', id + '_bg.webp'), 'WEBP', quality=80, method=4)
     im = Image.new('RGBA', (W, H))
     if id == 'coloring':   # 색칠 놀이 자기 아이콘을 액자처럼 (기울여서)
@@ -78,6 +92,9 @@ def make(id):
         f = Image.new('RGBA', (249, 249)); ImageDraw.Draw(f).rounded_rectangle([0, 0, 248, 248], 44, fill=(255, 255, 255, 255)); f.paste(c, (12, 12), m); put(im, f.rotate(5, Image.BICUBIC, expand=True), 210, 298, 0, 0)
     if id == 'boat':
         put(im, 'o_boat_sail', 215, 215, 195, 0); put(im, '고래', 330, 190, 100, 0); put(im, '사자', 105, 215, 95, 0); put(im, 'o_boat_hull', 212, 294, 118, 0)
+    if id == 'voyage':   # 거북배에 탄 티노와 코코 + 뛰어오르는 혹등고래
+        v = lambda n: Image.open(P('voyage', 'img', n + '.webp')).convert('RGBA')
+        put(im, v('humpback'), 338, 150, 118, 0); put(im, v('sail'), 188, 178, 150, 0); put(im, v('tino_cheer'), 122, 214, 142, 0); put(im, v('coco_cheer'), 258, 214, 142, 0); put(im, v('ship'), 200, 296, 176, 0)
     for it in items: put(im, *it)
     im.save(P('shared', 'cards', id + '.webp'), 'WEBP', quality=84, method=4)
 
