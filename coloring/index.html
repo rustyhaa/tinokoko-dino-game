@@ -48,10 +48,10 @@
   }
   #picker h1 { margin: 6px 0 12px; font-size: clamp(24px, 4.6vmin, 40px); font-weight: 800; letter-spacing: .3px; }
   #cards {
-    flex: 1; min-height: 0; width: 100%; display: grid; gap: 12px; align-content: center; justify-content: center;
-    grid-template-columns: repeat(2, min(44vw, 37vh));
+    flex: 1; min-height: 0; width: 100%; display: grid; gap: 12px; align-content: start; justify-content: center;
+    grid-template-columns: repeat(2, min(44vw, 37vh)); overflow-y: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; padding: 4px 0 10px;
   }
-  @media (orientation: landscape) { #cards { grid-template-columns: repeat(4, min(22vw, 64vh)); } }
+  @media (orientation: landscape) { #cards { grid-template-columns: repeat(4, min(22vw, 42vh)); } }
   .card {
     position: relative; width: 100%; aspect-ratio: 1; padding: 0;
     border-radius: 18px; background: #fff; box-shadow: 0 0 0 1px rgba(40,32,28,.08);
@@ -65,18 +65,23 @@
   #studio {
     height: 100vh; height: 100dvh; display: grid; gap: 8px;
     padding: max(8px, env(safe-area-inset-top)) max(6px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(6px, env(safe-area-inset-left));
-    grid-template-areas: "tools" "board" "colors"; grid-template-rows: auto minmax(0, 1fr) auto; grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "tools" "ref" "board" "colors"; grid-template-rows: auto var(--ref) minmax(0, 1fr) auto; grid-template-columns: minmax(0, 1fr);
   }
   @media (orientation: landscape) {
-    #studio { gap: 12px; grid-template-areas: "tools board colors"; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: minmax(0, 1fr); }
+    #studio { gap: 12px; grid-template-areas: "tools board ref" "tools board colors"; grid-template-columns: auto minmax(0, 1fr) var(--side); grid-template-rows: auto auto; align-content: center; }
+    #tools, #wrap { height: calc(100vh - 18px); height: calc(100dvh - 18px); }
   }
   #tools, #colors { display: flex; justify-content: center; align-items: center; }
   #tools { grid-area: tools; gap: 5px; }
-  #colors { grid-area: colors; gap: 4px; flex-wrap: nowrap; }      /* 12-16 결정: 색 10개 한 줄 */
+  #colors { grid-area: colors; gap: 4px; flex-wrap: nowrap; }      /* 12-16 결정: 색은 한 줄 */
   @media (orientation: landscape) {
     #tools { flex-direction: column; }
-    #colors { display: grid; grid-template-columns: repeat(2, auto); gap: 8px; align-content: center; }
+    #colors { display: grid; grid-template-columns: repeat(4, auto); gap: 8px; align-content: center; }
   }
+  /* 원본: 색 있는 완성 그림을 늘 옆에 띄워 보면서 칠한다 (12-26). 가로 화면은 색 위쪽, 세로 화면은 그림 위쪽 빈자리 */
+  :root { --side: clamp(212px, calc(100vw - 100vh - 110px), 340px); --ref: clamp(84px, calc(100vh - 100vw - 210px), 300px); }
+  #ref { grid-area: ref; justify-self: center; align-self: center; height: 100%; aspect-ratio: 1; border-radius: 14px; box-shadow: 0 0 0 1px rgba(40,32,28,.08); pointer-events: none; }
+  @media (orientation: landscape) { #ref { height: auto; width: min(100%, calc(100vh - 3.4 * var(--sw) - 40px)); } }
   #wrap { grid-area: board; min-width: 0; min-height: 0; display: grid; place-items: center; }
   #board { position: relative; background: #fff; border-radius: 14px; overflow: hidden; box-shadow: 0 0 0 1px rgba(40,32,28,.08); touch-action: none; }
   #board canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
@@ -87,9 +92,9 @@
   :root {
     --B: clamp(40px, calc((100vw - 12px - 42px) / 6.12), 64px);
     --b: calc(var(--B) * .78);
-    --sw: clamp(26px, calc((100vw - 12px - 36px) / 10), 54px);
+    --sw: clamp(26px, calc((100vw - 12px - 44px) / 12), 54px);
   }
-  @media (orientation: landscape) { :root { --B: clamp(40px, calc((100vh - 60px) / 6.4), 76px); --sw: clamp(34px, calc((100vh - 70px) / 5.6), 64px); } }
+  @media (orientation: landscape) { :root { --B: clamp(40px, calc((100vh - 60px) / 6.4), 76px); --sw: min(calc((var(--side) - 24px) / 4), 15vh, 78px); } }
   .tool {
     width: var(--b); height: var(--b); border-radius: 50%; padding: 0; background: var(--tile);
     display: grid; place-items: center; flex: none; transition: transform .08s, background .12s;
@@ -105,7 +110,7 @@
   /* 색: 한 줄 10개라 폭은 정해져 있으니 세로를 늘려(알약 모양) 손가락이 맞히기 쉽게 한다. */
   .swatch {
     width: var(--sw); height: min(calc(var(--sw) * 1.6), 60px); border-radius: 999px; padding: 0; flex: none;
-    border: 3px solid transparent; background-clip: padding-box; box-shadow: inset 0 0 0 1px rgba(40,32,28,.12);
+    border: 3px solid transparent; background-clip: padding-box; box-shadow: inset 0 0 0 1.5px rgba(40,32,28,.2);
     transition: transform .1s;
   }
   @media (orientation: landscape) { .swatch { height: var(--sw); } }
@@ -157,6 +162,7 @@
       <svg viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11"/><path d="M7.5 10.5 12 15l4.5-4.5"/><path d="M4.5 16v3a1.5 1.5 0 0 0 1.5 1.5h12a1.5 1.5 0 0 0 1.5-1.5v-3"/></svg>
     </button>
   </div>
+  <img id="ref" alt="">
   <div id="wrap"><div id="board"><canvas id="paint"></canvas><canvas id="lines"></canvas></div></div>
   <div id="colors" role="group" aria-label="Colors"></div>
 </section>
@@ -171,8 +177,9 @@
     { id: 'yay',   src: 'pages/yay.png',   label: 'Tino and Coco jump' },
     { id: 'tino',  src: 'pages/tino.png',  label: 'Tino' },
     { id: 'coco',  src: 'pages/coco.png',  label: 'Coco' },
+    ...['trex', 'trike', 'dolphin', 'spino', 'narwhal', 'amarga', 'beluga', 'ptera', 'sperm', 'iguano', 'plesio', 'jelly'].map(id => ({ id, src: 'pages/' + id + '.png', label: id })),   // 공룡·고래 친구 (make_pages.py)
   ];
-  const COLORS = ['#F2665A', '#FF9F43', '#FFD84D', '#7BCB6A', '#5BC0EB', '#3A78D6', '#A274DC', '#FF94B8', '#A57A52', '#3D3A3A'];
+  const COLORS = ['#F2665A', '#FF9F43', '#FFD84D', '#7BCB6A', '#5BC0EB', '#3A78D6', '#A274DC', '#FF94B8', '#A57A52', '#3D3A3A', '#A9B4BE', '#FFFFFF'];   // 12-26: 원본 그림의 색을 재어 보니 흰색·회색이 비어 있어 더함 (티노 티셔츠, 코코 얼굴, 벨루가·향유고래)
   const PEN_W = 30, UNDO_MAX = 10, KEY = 'tinococo-coloring:';
 
   const $ = (s) => document.querySelector(s);
@@ -241,6 +248,7 @@
       pctx.clearRect(0, 0, S, S);
       const saved = localStorage.getItem(KEY + p.id);
       if (saved) { const s = new Image(); s.onload = () => pctx.drawImage(s, 0, 0); s.src = saved; }
+      $('#ref').src = 'refs/' + p.id + '.webp';
       picker.hidden = true; studio.hidden = false; fit();
     };
     img.src = p.src;
@@ -344,25 +352,26 @@
   }
 
   // ---------- 손가락 입력 ----------
-  let drawing = false, last = null, pid = null;
+  const touches = new Map();                             // 손가락마다 따로: 손바닥을 댄 채로도 그려진다
   function toCanvas(e) {
     const r = paint.getBoundingClientRect();
     return [Math.round((e.clientX - r.left) / r.width * S), Math.round((e.clientY - r.top) / r.height * S)];
   }
   board.addEventListener('pointerdown', (e) => {
-    if (pid !== null) return;                            // 두 번째 손가락은 무시
     const [x, y] = toCanvas(e);
     if (x < 0 || y < 0 || x >= S || y >= S) return;
     if (tool === 'fill' || tool === 'eraser') { fillAt(x, y, tool === 'eraser'); return; }
-    pid = e.pointerId; board.setPointerCapture(pid);
-    snapshot(); drawing = true; last = [x, y]; stroke(x, y, x, y);
+    try { board.setPointerCapture(e.pointerId); } catch (x) { }
+    if (!touches.size) snapshot();
+    touches.set(e.pointerId, [x, y]); stroke(x, y, x, y);
   });
   board.addEventListener('pointermove', (e) => {
-    if (!drawing || e.pointerId !== pid) return;
+    let last = touches.get(e.pointerId); if (!last) return;
     const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
     for (const ev of evs) { const [x, y] = toCanvas(ev); stroke(last[0], last[1], x, y); last = [x, y]; }
+    touches.set(e.pointerId, last);
   });
-  const end = (e) => { if (e.pointerId === pid) { drawing = false; pid = null; } };
+  const end = (e) => { touches.delete(e.pointerId); };
   board.addEventListener('pointerup', end); board.addEventListener('pointercancel', end);
   function stroke(x0, y0, x1, y1) {
     pctx.save();
