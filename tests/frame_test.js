@@ -12,11 +12,11 @@ const DEV = {
   galaxyTab: { viewport: { width: 800, height: 1280 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 },
 };
 const R = { demo: {}, home: {}, sleep: {}, hub: {}, pwa: {}, errs: [] };
-// 저장 목록(sw.js PRECACHE) 중 아직 저장 안 된 파일
+// 저장 목록(sw.js FILES) 중 아직 저장 안 된 파일
 const missing = p => p.evaluate(async () => {
-  const src = await (await fetch('/sw.js', { cache: 'no-store' })).text(), v = src.match(/VERSION = ['"]([^'"]+)/)[1], list = JSON.parse(src.match(/PRECACHE = (\[[\s\S]*?\]);/)[1]);
-  const c = await caches.open(v), have = new Set((await c.keys()).map(r => new URL(r.url).pathname));
-  return list.map(u => new URL(u, location.origin + '/').pathname).filter(u => !have.has(u)).map(decodeURIComponent);
+  const src = await (await fetch('/sw.js', { cache: 'no-store' })).text(), F = JSON.parse(src.match(/FILES = (\{[\s\S]*?\});/)[1]);
+  const c = await caches.open('tkplay-files'), have = new Set((await c.keys()).map(r => r.url));
+  return Object.keys(F).filter(f => !have.has(new URL('/' + f + '?h=' + F[f], location.origin).href)).map(f => '/' + f);
 });
 const waitFull = async p => { const t0 = Date.now(); while (Date.now() - t0 < 40000) { if (!(await missing(p)).length) return; await p.waitForTimeout(300); } };
 (async () => {

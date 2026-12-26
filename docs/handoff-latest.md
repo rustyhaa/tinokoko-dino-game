@@ -17,7 +17,7 @@
 ## 작업 위치
 - 저장소: `rustyhaa/tinokoko-dino-game`, 클론 `/home/user/tinokoko-dino-game` (새 세션이면 `git clone` 후 `git checkout claude/tinokoko-games-pack`)
 - 원본 브랜치: `claude/tinokoko-games-pack` (이 문서 커밋 시점 기준 최신)
-- 배포: `gh-pages` = 루트 러너(index.html, assets/) + 게임 폴더들. 갱신 방법: 별도 worktree에서 `git checkout gh-pages` 후 `git checkout claude/tinokoko-games-pack -- index.html sw.js shared games common docs bath boat shapes stars garden band blow rainbow-bubbles peekaboo` → 커밋·푸시
+- 배포: `bash common/deploy_pages.sh` 만 쓴다(12-26부터 필수, 맨 아래 절). 아래는 옛 수동 방법 기록. 배포: `gh-pages` = 루트 러너(index.html, assets/) + 게임 폴더들. 갱신 방법: 별도 worktree에서 `git checkout gh-pages` 후 `git checkout claude/tinokoko-games-pack -- index.html sw.js shared games common docs bath boat shapes stars garden band blow rainbow-bubbles peekaboo` → 커밋·푸시
 - 사이트: https://rustyhaa.github.io/tinokoko-dino-game/games/ (이 세션 네트워크에선 github.io 접속 불가, 로컬 http.server로 확인함)
 - 백업(건드리지 말 것): `backup/playground-20261101`(한글 전 코드 9ea35fc), `backup/gh-pages-20261101`(한글 전 배포 c052520)
 
@@ -66,7 +66,7 @@
 
 ## 2026-12-23 테스트·오프라인·음성 47개 (브랜치 claude/busy-mendel-xmba0y, 배포 전)
 - 테스트: `node tests/run_all.js` 한 줄(38조각, 약 6분). 서버·경로는 `tests/_kit.js` 가 처리하고 합격/실패를 가린다. 게임 목록은 build_games.py 에서 읽는다.
-- 오프라인 저장(`sw.js`): 화면을 열 때마다 빠진 파일만 다시 받는다('fill' 메시지). 옛 버전 저장은 새 버전이 다 채워진 뒤 지운다.
+- 오프라인 저장(`sw.js`): 12-26에 방식이 바뀜 → 맨 아래 절.
 - 낱글자 음성 47개 추가: 당근·딸기·호박·튤립 등이 달리기·발자국 길·실로폰·가나다 방울에도 나온다. 들어 볼 글자는 `docs/voice-todo.md`.
 - 가족 단어(할머니·이모 등)는 하지 않기로 함(본인 결정).
 - 할 일 찾기: `python3 common/next_tasks.py`. 빌드는 build_games.py 를 고치면 그림을 다시 압축해 2~3분 걸린다. 중간에 끊으면 그림이 깨질 수 있다.
@@ -89,7 +89,12 @@
 
 ## 2026-12-25 새 게임 `voyage/` 티노코코 대항해 (사이트에 올림, 놀이터 첫 화면 카드 있음)
 - 지구본에서 바다를 골라 1분~1분 20초씩 항해, 바다마다 공룡·고래 하나씩 만나 놀고 악기가 하나씩 더해짐 → 여섯 바다 뒤 합주 → 잠드는 밤. 자세한 건 `voyage/README.md`.
-- 놀이터와 따로 도는 폴더: `games/` 카드·`sw.js` 미리 받기 목록·`build_games.py` 에는 안 넣었고, `deploy_pages.sh` 의 PATHS 에만 있음(사용자 승인 12-25). 카드를 넣을지는 사용자 결정.
+- 처음엔 놀이터와 따로 돌았고(12-25 오전), 같은 날 사용자 요청으로 카드·미리 받기 목록에 넣음(아래 줄).
 - 3D 모델 없음(종이 그림 + 물결 한 장). 갤럭시탭 실기기 속도와 소리는 **미확인**.
 - 사용자 반응(12-25): "좋은데" → "근데 뭐하는 게임인지 모르겠음". 원인은 첫 25초 동안 목표가 안 보인 것. 첫 장면(빈자리 열둘)·찾을 친구 자리·음표 고리·지구본 열두 자리를 넣고 첫 만남을 27초→13초로 당김. 새 게임은 켜고 10초 안에 '무엇을 하러 가는지'가 그림으로 보여야 한다.
 - 놀이터 카드(12-25, 사용자 요청): 17번째 '대항해'. 기존 카드 자리는 안 바꿈. `?from=play` 로 열 때만 제목·첫 장면·지구본 왼쪽 위에 집 버튼. 오프라인 저장 목록 맨 뒤에 `VOYAGE`(약 10MB, `common/build_games.py`) → 놀이터 전체 저장이 약 14MB에서 24MB로 늘었다. 카드 그림은 `common/build_cards.py voyage`.
+
+## 2026-12-26 설치된 기기에 업데이트가 안 뜨던 문제 (사용자 신고 → 원인 고침)
+- 원인: ① 화면이 열릴 때 옛 sw.js 가 '내 것 말고 다 지우기'를 해서 **받는 중인 새 버전을 지웠다** ② 전체(753개, 24MB)를 다 받아야만 새 버전으로 바뀌었다 ③ 설치된 앱으로 돌아올 때(새로 열리지 않고 그대로 다시 보임) 새 버전을 확인하지 않았다. 8초씩 두 번 켜는 재현에서 카드도 알림도 안 떴다.
+- 고침: `sw.js` 가 파일마다 지문(sha256)을 갖고 **바뀐 파일만** 받는다. 첫 화면용 앞쪽 파일(`CORE_FILES` 등)만 채우면 바로 바뀌고 나머지는 이어 받는다. 저장소 이름은 `tkplay-files`(옛 버전은 `playground-` 만 지우므로 안 지워진다). 첫 화면은 손대기 전이면 스스로 다시 열리고, 쓰는 중이면 띠.
+- **배포는 반드시 `common/deploy_pages.sh`**. 게임 파일만 gh-pages 에 따로 올리면 지문이 그대로라 설치된 기기에는 안 보인다. `node tests/run_all.js update` 가 지문·옛 버전에서 넘어오기·앱 복귀·오프라인을 확인한다.

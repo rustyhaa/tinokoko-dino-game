@@ -3,6 +3,7 @@ const { spawn } = require('child_process'), path = require('path'), { games } = 
 const J = [], add = (name, file, args = [], env = {}) => J.push({ name, file, args, env });
 for (const d of ['iphoneSE', 'iphone14', 'galaxyS', 'ipadP', 'ipadL', 'galaxyTab']) add('frame ' + d, 'frame_test.js', [], { PART: 'demo:' + d });
 for (const x of ['sleep', 'hub', 'pwa', 'heal']) add('frame ' + x, 'frame_test.js', [], { PART: x });
+for (const x of ['old', 'new', 'list']) add('update ' + x, 'update_test.js', [], { PART: x });   // 설치된 기기에 새 버전이 뜨는지
 for (const g of games().filter(g => !['peekaboo', 'rainbow-bubbles', 'draw', 'book'].includes(g))) for (const v of ['land', 'port']) add(`play ${g} ${v}`, 'play.js', [g], { VIEW: v });   // 그림책·그림그리기는 '한 판'이 없음
 for (const v of ['desk', 'mob', 'tab']) add('rainbow ' + v, 'rainbow_test.js', [], { VIEW: v });
 for (const f of ['pk1', 'words_test', 'fav_test', 'hangul_test', 'home_test']) add(f, f + '.js');
