@@ -42,7 +42,7 @@ C = {
     'book': ('bg_pk_forest', .6, [('브라키오사우루스', 105, 280, 235, 0), ('티라노사우루스', 255, 294, 235, 0)]),
     'meet': ('bg_pk_forest', .5, [('파라사우롤로푸스', 235, 240, 200, 0), ('o_tent', 170, 292, 170, 0)]),
     'band': ('bg_band', .6, [('o_drum', 110, 250, 150, 0), ('o_horn', 325, 200, 115, 0), ('o_xylo', 230, 294, 130, 0)]),
-    'draw': (((255, 246, 226), (255, 214, 170)), 0, [('나비', 120, 180, 135, 0), ('o_paint', 235, 294, 210, 0)]),
+    'draw': (((255, 246, 226), (255, 214, 170)), 0, []),
     'coloring': (((214, 240, 255), (170, 214, 255)), 0, []),
     'bath': ('bg_bath', .8, [('tino_cheer^', 145, 225, 150, 0), ('coco_cheer^', 280, 225, 150, 0), ('o_tub', 212, 298, 135, 0), ('o_duck', 352, 298, 78, 0)]),
     'boat': ('bg_sea', .35, []),
@@ -76,6 +76,13 @@ def put(im, what, x, yb, h, flip):
     t = Image.new('RGBA', im.size); t.paste(a, pos); im.alpha_composite(t)
 
 
+def crayon(c):
+    S = 4; w, h = 34 * S, 132 * S; a = Image.new('RGBA', (w, h)); d = ImageDraw.Draw(a); k = (74, 48, 32, 255); dk = tuple(int(v * .78) for v in c)
+    d.polygon([(w * .5, 6), (w - 14, 34 * S), (14, 34 * S)], fill=c + (255,), outline=k, width=3 * S); d.rounded_rectangle([6, 32 * S, w - 6, h - 6], 5 * S, fill=c + (255,), outline=k, width=3 * S)
+    for y in (46, 108): d.rectangle([6 + 3 * S, y * S, w - 6 - 3 * S, (y + 7) * S], fill=dk + (255,))
+    return a.resize((34, 132), Image.LANCZOS)
+
+
 def make(id):
     bg, ay, items = C[id]
     if isinstance(bg, str):
@@ -87,9 +94,17 @@ def make(id):
     if id == 'voyage': b = globe(b)
     os.makedirs(P('shared', 'cards'), exist_ok=True); b.save(P('shared', 'cards', id + '_bg.webp'), 'WEBP', quality=80, method=4)
     im = Image.new('RGBA', (W, H))
-    if id == 'coloring':   # 색칠 놀이 자기 아이콘을 액자처럼 (기울여서)
-        c = Image.open(P('coloring', 'icon.png')).convert('RGBA').resize((225, 225), Image.LANCZOS); m = Image.new('L', c.size); ImageDraw.Draw(m).rounded_rectangle([0, 0, 224, 224], 34, fill=255)
-        f = Image.new('RGBA', (249, 249)); ImageDraw.Draw(f).rounded_rectangle([0, 0, 248, 248], 44, fill=(255, 255, 255, 255)); f.paste(c, (12, 12), m); put(im, f.rotate(5, Image.BICUBIC, expand=True), 210, 298, 0, 0)
+    if id == 'coloring':   # 반은 칠하고 반은 아직 선만 있는 그림 + 크레용
+        q = 262; a = Image.open(P('coloring', 'refs', 'hello.webp')).convert('RGBA').resize((q, q), Image.LANCZOS); l = Image.new('RGBA', (q, q), (255, 255, 255, 255)); l.alpha_composite(Image.open(P('coloring', 'pages', 'hello.png')).convert('RGBA').resize((q, q), Image.LANCZOS))
+        m = Image.new('L', (q * 2, q * 2)); ImageDraw.Draw(m).polygon([(0, 0), (q * 1.08, 0), (q * 1.0, q), (q * 1.08, q * 2), (0, q * 2)], fill=255); l.paste(a, (0, 0), m.resize((q, q), Image.LANCZOS)); r = Image.new('L', (q, q)); ImageDraw.Draw(r).rounded_rectangle([0, 0, q - 1, q - 1], 24, fill=255)
+        f = Image.new('RGBA', (q + 20, q + 20)); ImageDraw.Draw(f).rounded_rectangle([0, 0, q + 19, q + 19], 32, fill=(255, 255, 255, 255)); f.paste(l, (10, 10), r); put(im, f.rotate(4, Image.BICUBIC, expand=True), 196, 314, 0, 0)
+        put(im, crayon((242, 102, 90)).rotate(-28, Image.BICUBIC, expand=True), 356, 268, 0, 0); put(im, crayon((58, 120, 214)).rotate(-8, Image.BICUBIC, expand=True), 392, 286, 0, 0)
+    if id == 'draw':   # 티노와 코코가 그린 무지개와 별
+        d = Image.new('RGBA', (W * 2, H * 2)); g = ImageDraw.Draw(d)
+        for k, c in enumerate(('#F2665A', '#FF9F43', '#FFD84D', '#7BCB6A', '#5BC0EB', '#A274DC')): e = 330 - k * 30; g.arc([W - e, 330 - e, W + e, 330 + e], 180, 360, fill=c, width=32)
+        im.alpha_composite(d.resize((W, H), Image.LANCZOS)); put(im, 'o_star', 48, 86, 60, 0); put(im, 'o_star', W - 46, 100, 52, 0); put(im, 'o_heart', W / 2, 176, 50, 0)
+        for n, x in (('tino', .27), ('coco', .73)): a = Image.open(P('art', 'library', n + '_cheer_v2.webp')).convert('RGBA'); put(im, a.crop(a.getbbox()), W * x, 300, 196, 0)
+        put(im, crayon((242, 102, 90)).rotate(24, Image.BICUBIC, expand=True), W / 2, 300, 0, 0)
     if id == 'boat':
         put(im, 'o_boat_sail', 215, 215, 195, 0); put(im, '고래', 330, 190, 100, 0); put(im, '사자', 105, 215, 95, 0); put(im, 'o_boat_hull', 212, 294, 118, 0)
     if id == 'voyage':   # 거북배에 탄 티노와 코코 + 뛰어오르는 혹등고래

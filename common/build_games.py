@@ -5,7 +5,7 @@
   shared/tk.js, shared/frame.js   공통 엔진 / 공통 틀(집 버튼·별 시범·잘 시간·인사·모바일 보정)  ← 직접 작성
   shared/assets/*.png             저장소 assets/ 의 *_v2 스프라이트 5장을 원본 그대로 복사         ← 이 스크립트
   shared/assets/<승인 포즈>.webp  art/library 원본(1024)에서 LIB_POSES 만 높이 512 로 줄여 넣음   ← 이 스크립트
-  shared/icons/icon-*.png         놀이터 앱 아이콘 (코드로 그림)                                    ← 이 스크립트
+  shared/icons/app-*.png          놀이터 앱 아이콘 ← common/build_icons.py (진짜 티노·코코 그림)
   <게임>/game.js                  게임 규칙                                                           ← 직접 작성
   <게임>/index.html               공통 틀 HTML (tk.js + frame.js + game.js)                           ← 이 스크립트
   <게임>/icons/icon-192.png       놀이터 카드용 그림                                                  ← 이 스크립트
@@ -68,7 +68,7 @@ HTML = """<!doctype html>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="한글 놀이터">
-<link rel="apple-touch-icon" href="../shared/icons/icon-180.png">
+<link rel="apple-touch-icon" href="../shared/icons/app-180.png">
 <style>
   html,body{{margin:0;height:100%;overflow:hidden;background:{color};touch-action:none;
     -webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}}
@@ -253,32 +253,6 @@ def game_icon(name, color, n):
     return im.resize((n, n), Image.LANCZOS)
 
 
-def playground_icon(n):
-    """놀이터 앱 아이콘: 하늘 + 무지개 + 티노(노란 머리·주황 등뼈)와 코코(검은 머리·흰 얼굴·흰 패치)."""
-    S = 4; W = n * S
-    im = Image.new('RGB', (W, W)); d = ImageDraw.Draw(im)
-    for y in range(W):
-        t = y / W; d.line([(0, y), (W, y)], fill=(int(143 + 80 * t), int(212 + 30 * t), 255))
-    d.rectangle([0, W * .74, W, W], fill=(111, 191, 90))
-    cols = [(255, 90, 95), (255, 159, 67), (255, 214, 50), (76, 210, 100), (58, 167, 255), (100, 100, 225), (176, 92, 240)]
-    cx, cy, R = W / 2, W * .74, W * .44
-    for i, col in enumerate(cols):
-        r = R - i * W * .03; d.pieslice([cx - r, cy - r, cx + r, cy + r], 180, 360, fill=col)
-    r = R - 7 * W * .03; d.pieslice([cx - r, cy - r, cx + r, cy + r], 180, 360, fill=(200, 235, 255))
-    c = lambda x, y, r, f: d.ellipse([x - r, y - r, x + r, y + r], fill=f)
-    tx, ty, hr = W * .32, W * .66, W * .16   # 티노
-    for a in (200, 235, 270, 305):
-        rad = a * math.pi / 180; c(tx + math.cos(rad) * hr, ty + math.sin(rad) * hr, W * .045, (255, 154, 46))
-    c(tx, ty, hr, (250, 214, 90))
-    kx, ky = W * .68, W * .66   # 코코
-    d.polygon([(kx - W * .02, ky - hr * .9), (kx + W * .05, ky - hr * 1.45), (kx + W * .06, ky - hr * .85)], fill=(35, 40, 56))
-    c(kx, ky, hr, (35, 40, 56)); d.pieslice([kx - hr, ky - hr, kx + hr, ky + hr], 10, 170, fill=(251, 251, 247))
-    d.ellipse([kx + hr * .25, ky - hr * .7, kx + hr * .8, ky - hr * .3], fill=(251, 251, 247))
-    for x, y in ((tx - W * .05, ty), (tx + W * .05, ty), (kx - W * .05, ky + W * .005), (kx + W * .05, ky + W * .005)):
-        c(x, y, W * .022, (25, 20, 30)); c(x + W * .007, y - W * .008, W * .007, (255, 255, 255))
-    return im.resize((n, n), Image.LANCZOS)
-
-
 def write(path, text):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, 'w', encoding='utf-8') as f:
@@ -363,9 +337,6 @@ def build():
             im.resize((round(im.width * LIB_H / im.height), LIB_H), Image.LANCZOS).save(out, 'WEBP', quality=88, method=6)
     os.makedirs(os.path.join(ROOT, 'shared', 'icons'), exist_ok=True)
     art_icon('runner', 192).save(os.path.join(ROOT, 'shared', 'icons', 'runner-192.png'))   # 놀이터 카드용 (예전 러너)
-    for n in (180, 192, 512):
-        os.makedirs(os.path.join(ROOT, 'shared', 'icons'), exist_ok=True)
-        playground_icon(n).save(os.path.join(ROOT, 'shared', 'icons', 'icon-%d.png' % n))
     for name, (title, color) in GAMES.items():
         out = os.path.join(ROOT, name)
         assert os.path.exists(os.path.join(out, 'game.js')), name + '/game.js 가 없습니다'
@@ -382,9 +353,9 @@ def build():
     man = {'name': '티노코코 한글 놀이터', 'short_name': '한글 놀이터', 'lang': 'ko', 'start_url': './', 'scope': '../', 'id': './',
            'display': 'fullscreen', 'display_override': ['fullscreen', 'standalone'], 'orientation': 'any',
            'background_color': '#eaf7ff', 'theme_color': '#8fd4ff',
-           'icons': [{'src': '../shared/icons/icon-192.png', 'sizes': '192x192', 'type': 'image/png'},
-                     {'src': '../shared/icons/icon-512.png', 'sizes': '512x512', 'type': 'image/png'},
-                     {'src': '../shared/icons/icon-512.png', 'sizes': '512x512', 'type': 'image/png', 'purpose': 'maskable'}]}
+           'icons': [{'src': '../shared/icons/app-192.png', 'sizes': '192x192', 'type': 'image/png'},
+                     {'src': '../shared/icons/app-512.png', 'sizes': '512x512', 'type': 'image/png'},
+                     {'src': '../shared/icons/app-mask-512.png', 'sizes': '512x512', 'type': 'image/png', 'purpose': 'maskable'}]}
     write(os.path.join(ROOT, 'games', 'manifest.webmanifest'), json.dumps(man, ensure_ascii=False, indent=2) + '\n')
     # 사이트 맨 위 sw.js: 놀이터에 필요한 파일 전부
     files = ['index.html', 'games/', 'games/index.html', 'games/manifest.webmanifest', 'shared/tk.js', 'shared/frame.js', 'shared/hangul.js', 'shared/life.js', 'shared/finale.js', 'shared/music.js', 'shared/play.js']
@@ -396,7 +367,7 @@ def build():
             for f in sorted(fn):
                 if f.endswith('.mp3') and not re.match(r'\d\d_', f): files.append(os.path.relpath(os.path.join(dp, f), ROOT).replace(os.sep, '/'))   # 01_hello 같은 옛 문장은 아무 게임도 안 씀
     with open(os.path.join(ROOT, 'index.html'), encoding='utf-8') as fh: files += sorted(set(re.findall(r'assets/\w+\.png', fh.read())))   # 러너가 실제로 쓰는 그림만
-    files += pics + ['shared/assets/%s.webp' % s for s in SPRITES + LIB_SPRITES] + ['shared/icons/icon-%d.png' % n for n in (180, 192, 512)] + ['shared/icons/runner-192.png']
+    files += pics + ['shared/assets/%s.webp' % s for s in SPRITES + LIB_SPRITES] + ['shared/icons/app-%d.png' % n for n in (180, 192)] + ['shared/icons/runner-192.png']
     files += sorted('shared/cards/' + f for f in os.listdir(os.path.join(ROOT, 'shared', 'cards')) if f.endswith('.webp'))   # 첫 화면 카드 그림 (common/build_cards.py)
     for name in THREE_D:
         files += [name + '/', name + '/index.html', name + '/game.js']

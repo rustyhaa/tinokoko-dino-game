@@ -2,7 +2,7 @@
 //  선 = { kind: ''|'rainbow'|'star'|'stamp', color, w(굵기), pts:[x,y,…], img(도장) }.  좌표는 처음 그린 종이 크기(doc.w×doc.h) 기준
 (function () {
   'use strict';
-  const COLORS = ['#E9473F', '#FF9A3C', '#FFD23F', '#5DBB63', '#54BDE8', '#3B6FD4', '#9B62D0', '#F77FB0', '#F4B98E', '#8A5A3A', '#3D3A3A', '#A9B4BE', '#FFFFFF'];
+  const COLORS = ['#E9473F', '#FF9A3C', '#FFD23F', '#5DBB63', '#8F9A4E', '#54BDE8', '#9DC1E6', '#3B6FD4', '#4A78A6', '#9B62D0', '#F77FB0', '#F4B98E', '#8A5A3A', '#3D3A3A', '#A9B4BE', '#FFFFFF']   // 올리브(티라노)·연하늘(코코 티셔츠)·청바지색 포함;
   const SIZES = [8, 16, 32], STAMP_H = { 8: 100, 16: 165, 32: 250 }, V = '../voyage/img/', P = '../shared/pics/';
   // 도장: [그림, 부를 이름, 크기 배율]
   const STAMPS = [[V + 'tino_cheer', '티노', 1], [V + 'coco_cheer', '코코', 1], [V + 'trex', '티라노사우루스', 1.1], [V + 'trike', '트리케라톱스', 1], [V + 'spino', '스피노사우루스', .95], [P + '브라키오사우루스', '브라키오사우루스', 1.15], [P + '스테고사우루스', '스테고사우루스', .9], [V + 'ptera', '프테라노돈', .9],
