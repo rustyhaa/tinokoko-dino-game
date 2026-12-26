@@ -11,6 +11,19 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="한글 놀이터">
 <link rel="apple-touch-icon" href="../shared/icons/app-180.png">
+<script>
+/* 화면 높이: 실기기(8.7인치 태블릿, 893×533)에서 dvh 가 실제보다 50쯤 크게 나와 맨 아랫줄이 잘렸다(12-26 사진). 실제로 보이는 높이를 재서 쓴다 */
+(function () {
+  function fit() {
+    var w = innerWidth, h = innerHeight, v = window.visualViewport, a = screen.width, b = screen.height, s = w > h ? Math.min(a, b) : Math.max(a, b);
+    if (v && v.scale < 1.01 && v.height > 200) h = Math.min(h, v.height);
+    if (s > 200) h = Math.min(h, s);
+    document.documentElement.style.setProperty('--H', Math.floor(h) + 'px');
+  }
+  fit(); addEventListener('resize', fit); addEventListener('orientationchange', function () { setTimeout(fit, 250); }); addEventListener('pageshow', fit); document.addEventListener('fullscreenchange', fit);
+  if (window.visualViewport) visualViewport.addEventListener('resize', fit);
+})();
+</script>
 <style>
   /* 그림그리기 (12-26 새로 짬: 만 세 살 둘이 갤럭시탭 가로로 쓰는 사진을 보고)
      - 글자를 못 읽으니 버튼은 그림만, 크게. 위 줄 = 도구, 아래 줄 = 지금 도구에 맞는 것(색 / 도장 / 종이)
@@ -20,7 +33,7 @@
   [hidden]{display:none!important}*{box-sizing:border-box}
   :root{--u:clamp(44px,min(8.6vh,6vw),68px);--on:#ff9a2e;--ink:#5A4636}
   html,body{margin:0;height:100%;overflow:hidden;background:#fff8e7;color:var(--ink);font-family:'Pretendard',system-ui,sans-serif;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-  #stage{display:flex;flex-direction:column;gap:8px;height:100vh;height:100dvh;padding:max(8px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left))}
+  #stage{display:flex;flex-direction:column;gap:8px;height:var(--H,100vh);padding:max(8px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left))}
   #toolbar{display:flex;align-items:center;gap:10px;min-height:68px;padding-left:82px;flex:none}
   .group{display:flex;align-items:center;gap:8px;flex:none}.spacer{flex:1}
   button{font:inherit;color:inherit;border:3px solid #EBD9B4;background:#fff;padding:0;cursor:pointer;touch-action:manipulation;transition:transform .1s,border-color .12s,background .12s;display:grid;place-items:center;flex:none;width:var(--u);height:var(--u);border-radius:50%;font-size:calc(var(--u)*.5);line-height:1;-webkit-user-drag:none}
