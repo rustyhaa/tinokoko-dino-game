@@ -47,7 +47,7 @@ GAMES = {   # 엔진(tk.js)으로 만든 게임
     'meet':   ('티노코코 공룡·고래 만나기', '#bfe9ff'),
 }
 EXTRA_JS = {'meet': ['play.js']}   # 공통 놀이 틀(shared/play.js)을 쓰는 게임
-COLORING = ['coloring/', 'coloring/index.html', 'coloring/icon.png'] + ['coloring/pages/%s.png' % p for p in ('hello', 'yay', 'tino', 'coco')]   # 색칠 놀이: 직접 작성, 오프라인 저장 목록에만 넣음
+COLORING = ['coloring/', 'coloring/index.html', 'coloring/icon.png'] + sorted('coloring/%s/%s' % (d, f) for d in ('pages', 'refs') for f in os.listdir(os.path.join(ROOT, 'coloring', d)) if f.endswith(('.png', '.webp')))   # 색칠 놀이: 직접 작성, 오프라인 저장 목록에만 넣음
 # 대항해: 직접 작성. 저장 목록 맨 뒤에 둬 놀이터가 먼저 채워진다 (안 쓰는 그림 두 장은 뺌)
 VOYAGE = ['voyage/'] + sorted('voyage/' + f for f in os.listdir(os.path.join(ROOT, 'voyage')) if f.endswith(('.html', '.js', '.woff2'))) + sorted('voyage/%s/%s' % (d, f) for d in ('img', 'snd') for f in os.listdir(os.path.join(ROOT, 'voyage', d)) if f not in ('cloudy.webp', 'drum.webp'))
 # 첫 화면(games/index.html)이 바로 부르는 그림. 새 버전은 이것과 카드·글꼴·공통 js 만 받으면 바로 바뀐다
@@ -407,6 +407,7 @@ def build():
     for name in list(GAMES) + STANDALONE:
         files += [name + '/', name + '/index.html']
         if name in GAMES: files.append(name + '/game.js')
+        if name == 'draw': files.append('draw/draw.js')
     files += COLORING + VOYAGE
     files = list(dict.fromkeys(f + 'index.html' if f.endswith('/') else f for f in files))
     core = [f for f in files if f in CORE_FILES or re.match(r'games/|shared/[a-z]+\.js$|shared/(cards|fonts)/', f)]   # 첫 화면이 바로 뜨는 데 필요한 것

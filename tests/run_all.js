@@ -6,6 +6,7 @@ for (const x of ['sleep', 'hub', 'pwa', 'heal']) add('frame ' + x, 'frame_test.j
 for (const x of ['old', 'new', 'list']) add('update ' + x, 'update_test.js', [], { PART: x });   // 설치된 기기에 새 버전이 뜨는지
 for (const g of games().filter(g => !['peekaboo', 'rainbow-bubbles', 'draw', 'book'].includes(g))) for (const v of ['land', 'port']) add(`play ${g} ${v}`, 'play.js', [g], { VIEW: v });   // 그림책·그림그리기는 '한 판'이 없음
 for (const v of ['desk', 'mob', 'tab']) add('rainbow ' + v, 'rainbow_test.js', [], { VIEW: v });
+for (const v of ['land', 'port', 'ipad', 'phone', 'phoneL']) add('draw ' + v, 'draw_test.js', [], { VIEW: v });   // 그림그리기·색칠 놀이
 for (const f of ['pk1', 'words_test', 'fav_test', 'hangul_test', 'home_test']) add(f, f + '.js');
 const want = process.argv.slice(2), jobs = J.filter(j => !want.length || want.some(w => j.name.includes(w))), t0 = Date.now(); let bad = 0;
 const next = () => new Promise(done => {
