@@ -21,6 +21,19 @@
 <meta name="apple-mobile-web-app-title" content="Tino &amp; Coco">
 <link rel="icon" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
+<script>
+/* 화면 높이: 실기기(8.7인치 태블릿, 893×533)에서 dvh 가 실제보다 50쯤 크게 나와 맨 아랫줄이 잘렸다(12-26 사진). 실제로 보이는 높이를 재서 쓴다 */
+(function () {
+  function fit() {
+    var w = innerWidth, h = innerHeight, v = window.visualViewport, a = screen.width, b = screen.height, s = w > h ? Math.min(a, b) : Math.max(a, b);
+    if (v && v.scale < 1.01 && v.height > 200) h = Math.min(h, v.height);
+    if (s > 200) h = Math.min(h, s);
+    document.documentElement.style.setProperty('--H', Math.floor(h) + 'px');
+  }
+  fit(); addEventListener('resize', fit); addEventListener('orientationchange', function () { setTimeout(fit, 250); }); addEventListener('pageshow', fit); document.addEventListener('fullscreenchange', fit);
+  if (window.visualViewport) visualViewport.addEventListener('resize', fit);
+})();
+</script>
 <style>
   /* 티노코코 색칠 놀이 (12-16 리뉴얼: "모든 디자인에는 이유가 있다")
      - 색은 세 가지만 쓴다: 바탕(--bg), 선·선택 표시(--ink, 밑그림 선과 같은 색), 버튼 바닥(--tile).
@@ -43,7 +56,7 @@
 
   /* ---------- 고르기 화면: 부모가 처음 보는 화면이라 이름표 하나, 아이는 그림 카드로 고른다 ---------- */
   #picker {
-    height: 100vh; height: 100dvh; display: flex; flex-direction: column; align-items: center;
+    height: var(--H, 100vh); display: flex; flex-direction: column; align-items: center;
     padding: max(14px, env(safe-area-inset-top)) 16px max(14px, env(safe-area-inset-bottom));
   }
   #picker h1 { margin: 6px 0 12px; font-size: clamp(24px, 4.6vmin, 40px); font-weight: 800; letter-spacing: .3px; }
@@ -63,13 +76,13 @@
 
   /* ---------- 색칠 화면: 그림이 화면 대부분을 쓴다 ---------- */
   #studio {
-    height: 100vh; height: 100dvh; display: grid; gap: 8px;
+    height: var(--H, 100vh); display: grid; gap: 8px;
     padding: max(8px, env(safe-area-inset-top)) max(6px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(6px, env(safe-area-inset-left));
     grid-template-areas: "tools" "ref" "board" "colors"; grid-template-rows: auto var(--ref) minmax(0, 1fr) auto; grid-template-columns: minmax(0, 1fr);
   }
   @media (orientation: landscape) {
     #studio { gap: 12px; grid-template-areas: "tools board ref" "tools board colors"; grid-template-columns: auto minmax(0, 1fr) var(--side); grid-template-rows: auto auto; align-content: center; }
-    #tools, #wrap { height: calc(100vh - 18px); height: calc(100dvh - 18px); }
+    #tools, #wrap { height: calc(var(--H, 100vh) - 18px); }
   }
   #tools, #colors { display: flex; justify-content: center; align-items: center; }
   #tools { grid-area: tools; gap: 5px; }

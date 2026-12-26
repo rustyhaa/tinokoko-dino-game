@@ -55,7 +55,7 @@
   function paintAll() { ctx.setTransform(1, 0, 0, 1, 0, 0); paper(ctx, doc.bg, canvas.width, canvas.height); toDoc(); for (const s of doc.strokes) drawStroke(ctx, s, 0); for (const c of cur.values()) if (c.s) drawStroke(ctx, c.s, 0); }
   function fit() { const w = canvas.width / dpr, h = canvas.height / dpr; if (!doc.w) { view = { k: 1, x: 0, y: 0 }; return; } const k = Math.min(w / doc.w, h / doc.h); view = { k, x: (w - doc.w * k) / 2, y: (h - doc.h * k) / 2 }; }
   function resize() { dpr = Math.min(2, window.devicePixelRatio || 1); const r = canvas.getBoundingClientRect(), w = Math.max(1, Math.round(r.width * dpr)), h = Math.max(1, Math.round(r.height * dpr)); if (canvas.width === w && canvas.height === h) return; canvas.width = w; canvas.height = h; fit(); if (live) live.cache(); else paintAll(); }
-  addEventListener('resize', resize);
+  addEventListener('resize', resize); if (window.ResizeObserver) new ResizeObserver(resize).observe(canvas);
   const pos = e => { const r = canvas.getBoundingClientRect(); return [Math.round((e.clientX - r.left - view.x) / view.k * 10) / 10, Math.round((e.clientY - r.top - view.y) / view.k * 10) / 10]; };
 
   // ───── 지우개: 지나간 길에 닿은 선을 통째로 뺀다

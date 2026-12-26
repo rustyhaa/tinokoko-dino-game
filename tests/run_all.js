@@ -7,7 +7,7 @@ for (const x of ['old', 'new', 'list']) add('update ' + x, 'update_test.js', [],
 for (const g of games().filter(g => !['peekaboo', 'rainbow-bubbles', 'draw', 'book'].includes(g))) for (const v of ['land', 'port']) add(`play ${g} ${v}`, 'play.js', [g], { VIEW: v });   // 그림책·그림그리기는 '한 판'이 없음
 for (const v of ['desk', 'mob', 'tab']) add('rainbow ' + v, 'rainbow_test.js', [], { VIEW: v });
 add('a8', 'a8_test.js');   // 기준 화면(갤럭시탭 A8)
-for (const v of ['land', 'port', 'ipad', 'phone', 'phoneL']) add('draw ' + v, 'draw_test.js', [], { VIEW: v });   // 그림그리기·색칠 놀이
+for (const v of ['land', 'tab', 'port', 'ipad', 'phone', 'phoneL']) add('draw ' + v, 'draw_test.js', [], { VIEW: v });   // 그림그리기·색칠 놀이
 for (const f of ['pk1', 'words_test', 'fav_test', 'hangul_test', 'home_test']) add(f, f + '.js');
 const want = process.argv.slice(2), jobs = J.filter(j => !want.length || want.some(w => j.name.includes(w))), t0 = Date.now(); let bad = 0;
 const next = () => new Promise(done => {

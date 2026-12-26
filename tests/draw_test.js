@@ -2,7 +2,7 @@
 const { chromium } = require('playwright'); const { serve } = require('./_kit'); const OUT = process.env.OUT || '';
 (async () => {
   const B = await serve(), b = await chromium.launch(); let bad = 0; const ok = (n, v) => { console.log(v ? 'ok  ' : 'FAIL', n); if (!v) bad++; };
-  for (const [n, w, h] of [['land', 1280, 800], ['port', 800, 1280], ['ipad', 1024, 768], ['phone', 390, 844], ['phoneL', 844, 390]].filter(v => !process.env.VIEW || v[0] === process.env.VIEW)) {
+  for (const [n, w, h] of [['land', 1280, 800], ['tab', 893, 533], ['port', 800, 1280], ['ipad', 1024, 768], ['phone', 390, 844], ['phoneL', 844, 390]].filter(v => !process.env.VIEW || v[0] === process.env.VIEW)) {
     const c = await b.newContext({ viewport: { width: w, height: h }, hasTouch: true, serviceWorkers: 'block' }), p = await c.newPage(); p.on('pageerror', e => ok(n + ' 오류 ' + e, false));
     const shot = async k => { if (OUT) await p.screenshot({ path: `${OUT}/${n}_${k}.png` }); };
     const inside = sel => p.evaluate(s => [...document.querySelectorAll(s)].every(e => { const r = e.getBoundingClientRect(); return r.width > 20 && r.left >= 0 && r.top >= 0 && r.right <= innerWidth + 1 && r.bottom <= innerHeight + 1; }), sel);
