@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>티노코코 그림그리기</title>
+<link rel="manifest" href="../games/manifest.webmanifest">
+<meta name="theme-color" content="#fff8e7">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="한글 놀이터">
+<link rel="apple-touch-icon" href="../shared/icons/app-180.png">
+<script>
+/* 화면 높이: 실기기(8.7인치 태블릿, 893×533)에서 dvh 가 실제보다 50쯤 크게 나와 맨 아랫줄이 잘렸다(12-26 사진). 실제로 보이는 높이를 재서 쓴다 */
+(function () {
+  function fit() {
+    var w = innerWidth, h = innerHeight, v = window.visualViewport, a = screen.width, b = screen.height, s = w > h ? Math.min(a, b) : Math.max(a, b);
+    if (v && v.scale < 1.01 && v.height > 200) h = Math.min(h, v.height);
+    if (s > 200) h = Math.min(h, s);
+    document.documentElement.style.setProperty('--H', Math.floor(h) + 'px');
+  }
+  fit(); addEventListener('resize', fit); addEventListener('orientationchange', function () { setTimeout(fit, 250); }); addEventListener('pageshow', fit); document.addEventListener('fullscreenchange', fit);
+  if (window.visualViewport) visualViewport.addEventListener('resize', fit);
+})();
+</script>
+<style>
+  /* 그림그리기 (12-26 새로 짬: 만 세 살 둘이 갤럭시탭 가로로 쓰는 사진을 보고)
+     - 글자를 못 읽으니 버튼은 그림만, 크게. 위 줄 = 도구, 아래 줄 = 지금 도구에 맞는 것(색 / 도장 / 종이)
+     - 손을 화면에 대고 그려도 되게 손가락마다 다 그려진다
+     - 집 버튼을 눌러도, 새 종이를 꺼내도 그림은 그림첩에 남는다 */
+  @font-face{font-family:'Pretendard';src:url(../shared/fonts/Pretendard-ExtraBold.woff2) format('woff2');font-weight:100 900;font-display:swap}
+  [hidden]{display:none!important}*{box-sizing:border-box}
+  :root{--u:clamp(44px,min(8.6vh,6vw),68px);--on:#ff9a2e;--ink:#5A4636}
+  html,body{margin:0;height:100%;overflow:hidden;background:#fff8e7;color:var(--ink);font-family:'Pretendard',system-ui,sans-serif;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+  #stage{display:flex;flex-direction:column;gap:8px;height:var(--H,100vh);padding:max(8px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left))}
+  #toolbar{display:flex;align-items:center;gap:10px;min-height:68px;padding-left:82px;flex:none}
+  .group{display:flex;align-items:center;gap:8px;flex:none}.spacer{flex:1}
+  button{font:inherit;color:inherit;border:3px solid #EBD9B4;background:#fff;padding:0;cursor:pointer;touch-action:manipulation;transition:transform .1s,border-color .12s,background .12s;display:grid;place-items:center;flex:none;width:var(--u);height:var(--u);border-radius:50%;font-size:calc(var(--u)*.5);line-height:1;-webkit-user-drag:none}
+  button:active{transform:scale(.9)}button:disabled{opacity:.35}button:focus-visible{outline:3px solid var(--on);outline-offset:2px}
+  button img{width:78%;height:78%;object-fit:contain;pointer-events:none}
+  .tool[aria-pressed=true]{border-color:var(--on);background:#FFE9CC;transform:scale(1.1)}
+  #size i{display:block;border-radius:50%;background:var(--ink)}
+  #live{background:linear-gradient(135deg,#ffd6e6,#fff0b8 50%,#c9ecff);border-color:#fff;box-shadow:0 0 0 3px #f3a9c4}
+  #live.ready{animation:glow 1.6s ease-in-out infinite}@keyframes glow{50%{box-shadow:0 0 0 7px #ffd15c}}
+  #board{display:block;flex:1;width:100%;min-height:0;border-radius:20px;background:#fff;box-shadow:0 0 0 3px #F1E2C2,0 4px 14px rgba(90,70,54,.1);touch-action:none;cursor:crosshair}
+  #tray{flex:none;height:calc(var(--u) + 14px);display:flex;align-items:center;gap:calc(var(--u)*.16);overflow-x:auto;overflow-y:hidden;scrollbar-width:none;padding:0 6px}
+  #tray::-webkit-scrollbar{display:none}#tray>*:first-child{margin-left:auto}#tray>*:last-child{margin-right:auto}
+  .swatch{border-color:#fff;box-shadow:0 0 0 2px rgba(90,70,54,.28)}
+  .swatch[aria-pressed=true],.stamp[aria-pressed=true]{transform:scale(1.12);box-shadow:0 0 0 4px var(--on);border-color:#fff}
+  .swatch{width:min(var(--u),calc((100vw - 32px)/16 - var(--u)*.16));height:min(var(--u),calc((100vw - 32px)/16 - var(--u)*.16));min-width:38px;min-height:38px}   /* A8 가로에서 16색이 한 줄에 다 보이게 */
+  .stamp,.paper{border-radius:18px;touch-action:pan-x}.paper{width:calc(var(--u)*1.5);background-size:cover;background-position:50% 60%;border-color:#fff;box-shadow:0 0 0 2px rgba(90,70,54,.25)}
+  body.live #toolbar .group:not(.act),body.live #tray{opacity:.25;pointer-events:none}
+  #book{position:fixed;inset:0;z-index:6;background:#fff8e7;overflow-y:auto;padding:max(12px,env(safe-area-inset-top)) 16px 24px}
+  #book .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(44vw,270px),1fr));gap:16px;padding-top:76px}
+  .pic{position:relative;width:100%;height:auto;aspect-ratio:16/10;border-radius:18px;background:#fff center/contain no-repeat;border-width:4px;touch-action:pan-y}
+  .cell{position:relative}.dl{position:absolute;right:8px;bottom:8px;width:44px;height:44px;font-size:20px;opacity:.8}
+  #close{position:fixed;right:max(14px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));z-index:7}
+  @media (max-width:640px){:root{--u:clamp(40px,11.6vw,56px)}#toolbar{flex-wrap:wrap;gap:6px}.act{order:-1;margin-left:auto;height:66px}.spacer{display:none}.group:not(.act){margin-left:-82px;width:calc(100% + 82px);justify-content:center}}
+  @media (max-height:480px){#toolbar{min-height:58px}#stage{gap:5px}}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="toolbar">
+    <div class="group" role="group" aria-label="도구">
+      <button class="tool" type="button" data-tool="pen" aria-label="펜">✏️</button>
+      <button class="tool" type="button" data-tool="rainbow" aria-label="무지개 펜">🌈</button>
+      <button class="tool" type="button" data-tool="star" aria-label="별 펜">⭐</button>
+      <button class="tool" type="button" data-tool="stamp" aria-label="친구 도장"><img alt="" src="../voyage/img/tino_cheer.webp"></button>
+      <button class="tool" type="button" data-tool="eraser" aria-label="지우개">🧽</button>
+      <button type="button" id="size" aria-label="굵기"><i></i></button>
+    </div>
+    <div class="spacer"></div>
+    <div class="group act">
+      <button type="button" id="undo" aria-label="되돌리기" disabled>↩️</button>
+      <button type="button" id="new" aria-label="새 종이">📄</button>
+      <button type="button" id="open" aria-label="그림첩">🖼️</button>
+      <button type="button" id="live" aria-label="그림이 살아나요">✨</button>
+    </div>
+  </div>
+  <canvas id="board" aria-label="그림판"></canvas>
+  <div id="tray"></div>
+</div>
+<div id="book" hidden><button type="button" id="close" aria-label="닫기">✖️</button><div class="grid"></div></div>
+<script src="../shared/hangul.js"></script>
+<script src="../shared/life.js"></script>
+<script>window.TK_FRAME = { demo: false };</script>
+<script src="../shared/frame.js"></script>
+<script src="draw.js"></script>
+</body>
+</html>

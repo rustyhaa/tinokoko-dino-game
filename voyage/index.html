@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>티노코코 대항해</title>
+<meta name="claude:search" content="티노코코 대항해. 아기공룡 티노와 아기범고래 코코가 거북배를 타고 손그림 지구본의 여섯 바다를 도는 유아용 항해 놀이. 바다마다 고래 한 마리와 공룡 한 마리를 만나 한 손가락으로 놀고, 만난 친구의 악기가 음악에 더해져 마지막에 다 함께 합주한다. 종이 팝업북 같은 그림.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#1c3f7c">
+<style>
+@font-face{font-family:Jua;src:url(jua.woff2) format("woff2");font-display:block}
+:root{--ink:#4a3626;--paper:#fffaf0;--line:#6b4e36;--sun:#ffc94d;--sea:#2f8fa6;--b:env(safe-area-inset-bottom,0px);--t:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:#1c3f7c;color:var(--ink);font-family:Jua,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;touch-action:none;user-select:none;-webkit-user-select:none;overscroll-behavior:none}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:4px solid var(--sun);outline-offset:3px}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#veil,#flash{position:fixed;inset:0;opacity:0;pointer-events:none;z-index:30}
+#flash{background:#fff;z-index:12}
+/* 둥근 종이 단추 */
+.bt{position:fixed;z-index:10;width:62px;height:62px;border-radius:50%;background:var(--paper);box-shadow:0 0 0 3px var(--line),0 5px 0 3px rgba(60,40,25,.28);display:grid;place-items:center;transition:transform .15s,opacity .5s;top:calc(16px + var(--t))}
+.bt:active{transform:translateY(3px) scale(.95)}
+.bt svg{width:38px;height:38px;fill:none;stroke:var(--ink);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+#home{left:18px}#snd{right:18px}#book{right:96px}
+#home{opacity:0;pointer-events:none}.sea #home{opacity:1;pointer-events:auto}
+#snd.off .w{display:none}#snd:not(.off) .m{display:none}
+.song #book{opacity:0;pointer-events:none}
+#book.pop{animation:pop .7s}@keyframes pop{40%{transform:scale(1.3) rotate(-8deg)}}
+.bye #home{animation:pulse 1.6s infinite}@keyframes pulse{50%{transform:scale(1.14)}}
+/* 이름 띠 */
+#card{position:fixed;z-index:9;left:50%;top:calc(14px + var(--t));transform:translate(-50%,-150%) rotate(-1.5deg);transition:transform .55s cubic-bezier(.3,1.5,.5,1),opacity .3s;opacity:0;background:var(--paper);padding:10px 34px 12px;border-radius:14px 18px 12px 20px;box-shadow:0 0 0 3px var(--line),0 6px 0 3px rgba(60,40,25,.25);text-align:center;pointer-events:none;white-space:nowrap}
+#card.on{opacity:1;transform:translate(-50%,0) rotate(-1.5deg)}
+#card b{display:block;font-weight:400;font-size:clamp(26px,4.4vw,44px);line-height:1.15}
+#card i{display:block;font-style:normal;font-size:clamp(14px,1.9vw,19px);color:#8a6b4c}#card i:empty{display:none}
+#card.pal{background:#fff3c9}
+@media (max-width:700px){#card{top:calc(92px + var(--t))}#card:not(.on){transform:translate(-50%,-400%)}}
+/* 놀이터에서 왔을 때만(?from=play) 집 버튼: 제목·첫 장면·지구본에서 놀이터로 */
+#out{left:18px;z-index:21}.sea #out,.away #out{opacity:0;pointer-events:none}#out[hidden]{display:none}
+/* 이번 바다에서 찾을 친구 둘 / 지구본 옆 합주 열두 자리 */
+.st{--r:0;--z:56px;position:relative;width:var(--z);height:var(--z);border-radius:50%;background:conic-gradient(var(--sun) calc(var(--r)*1turn),#cdb68f 0);box-shadow:0 0 0 3px var(--line),0 4px 0 3px rgba(60,40,25,.25);display:grid;place-items:center;flex:none}
+.st::before{content:"";position:absolute;inset:6px;border-radius:50%;background:#f3e6cb;transition:background .4s}
+.st img{position:relative;width:70%;height:70%;object-fit:contain;filter:brightness(0) opacity(.42);transition:filter .5s}
+.st.now{animation:stn 1.5s ease-in-out infinite}@keyframes stn{50%{transform:scale(1.1)}}
+.st.full{animation:stf .3s ease-in-out 5 alternate}@keyframes stf{to{transform:scale(1.22) rotate(6deg)}}
+.st.got{--r:1!important}.st.got::before{background:#cfeaf3}.st.got img{filter:none}
+.st.in{animation:stin .8s cubic-bezier(.3,1.7,.5,1) both}@keyframes stin{0%{transform:scale(0) rotate(-40deg)}60%{transform:scale(1.35) rotate(8deg)}}
+.st.jig{animation:stf .16s 4 alternate}
+#want{position:fixed;z-index:10;left:98px;top:calc(18px + var(--t));display:flex;gap:12px;transform-origin:0 0;transition:transform .8s cubic-bezier(.5,0,.2,1),opacity .4s;opacity:0;pointer-events:none}
+.sea #want{opacity:1}
+#want.big{transform:translate(calc(50vw - 98px - 155px),calc(48vh - 100px)) scale(2.5)}
+#band{position:fixed;z-index:9;left:calc(22px + env(safe-area-inset-left,0px));top:50%;transform:translateY(-50%);display:grid;grid-template-columns:auto auto;gap:min(1.8vh,14px) 14px;opacity:0;pointer-events:none;transition:opacity .6s}
+#band .st{--z:min(12.4vh,72px)}.globe #band{opacity:1;pointer-events:auto}.globe.away #band{opacity:0;pointer-events:none}
+@media (max-aspect-ratio:9/10){#want{left:92px;gap:9px}#want .st{--z:min(56px,13.4vw)}#want.big{transform:translate(calc(50vw - 92px - 134px),calc(40vh - 80px)) scale(2.2)}#band{left:50%;top:auto;bottom:calc(26px + var(--b));transform:translateX(-50%);grid-template:auto auto/none;grid-auto-flow:column;gap:12px 10px}#band .st{--z:min(13vw,84px)}}
+.fp #band .st{--z:min(10vh,72px)}
+@media (min-aspect-ratio:9/10){.fp #band{top:calc(50% + 40px)}}
+@media (max-aspect-ratio:9/10){.fp #band .st{--z:min(13vw,84px)}}
+.pro #home,.pro #book{opacity:0;pointer-events:none}
+.nf{position:fixed;z-index:11;left:0;top:0;font-style:normal;font-size:34px;line-height:1;-webkit-text-stroke:5px #4a3626;paint-order:stroke fill;pointer-events:none}
+/* 찍힌 사진 */
+#pola{position:fixed;z-index:11;left:50%;top:50%;width:min(52vw,460px);background:var(--paper);padding:12px 12px 34px;border-radius:5px;box-shadow:0 12px 30px rgba(40,25,10,.35);opacity:0;pointer-events:none}
+#pola img{width:100%;display:block;border-radius:2px}
+#pola.on{animation:pola 2.9s cubic-bezier(.4,0,.3,1) forwards}
+@keyframes pola{0%{opacity:0;transform:translate(-50%,-50%) scale(1.5) rotate(4deg)}10%{opacity:1;transform:translate(-50%,-50%) scale(1) rotate(-4deg)}62%{opacity:1;transform:translate(-50%,-50%) scale(1) rotate(-3deg)}100%{opacity:0;transform:translate(calc(50vw - 160px),calc(-50vh + 10px)) scale(.08) rotate(14deg)}}
+#hand{position:fixed;z-index:13;left:-14px;top:-6px;width:70px;height:84px;pointer-events:none;opacity:0;transform-origin:14px 6px;filter:drop-shadow(0 5px 3px rgba(40,25,10,.35))}
+#hand::before{content:"";position:absolute;left:-14px;top:-22px;width:56px;height:56px;border-radius:50%;border:4px solid #fff;opacity:0;transform:scale(.4)}
+#hand.dn::before{opacity:.95;transform:scale(1);transition:all .25s}
+/* 제목 */
+#title{position:fixed;inset:0;z-index:20;background:#ead8b8;overflow:hidden;cursor:pointer}
+#title .pic{position:absolute;inset:0;background:url(img/title.webp) 50% 91%/cover;transform-origin:50% 60%;animation:breathe 14s ease-in-out infinite alternate}
+@keyframes breathe{to{transform:scale(1.045)}}
+#title.go .pic{animation:none;transform:scale(7);transition:transform 1.8s cubic-bezier(.6,0,.9,.6)}
+#title .logo{position:absolute;left:0;right:0;bottom:calc(2.4% + var(--b));text-align:center;transition:opacity .5s,transform .6s}
+#title.go .logo,#title.go .glow{opacity:0}
+.logo h1{font-weight:400;font-size:clamp(38px,min(7.4vw,14.5vh),110px);line-height:1;letter-spacing:-.01em;color:var(--sun);display:inline-block;white-space:nowrap}
+.logo h1 span{display:inline-block;-webkit-text-stroke:.17em var(--ink);paint-order:stroke fill;filter:drop-shadow(0 .05em 0 var(--paper)) drop-shadow(0 .05em 0 rgba(74,54,38,.35))}
+.logo h1 span:nth-child(-n+4){font-size:.62em;color:#fffaf0}.logo h1 span:nth-child(3),.logo h1 span:nth-child(4){color:#a9d8f4}.logo h1 span:nth-child(-n+2){color:#ffe07a}
+.logo h1 span:nth-child(odd){transform:translateY(.03em) rotate(-4deg)}.logo h1 span:nth-child(even){transform:translateY(-.05em) rotate(3deg)}
+.logo h1 span:nth-child(6){transform:translateY(-.12em) rotate(2deg)}
+.tag{font-size:clamp(16px,min(2.2vw,4.1vh),30px);line-height:1.2;color:var(--ink);background:var(--paper);display:table;margin:.34em auto 0;padding:.24em 1.1em .34em;border-radius:12px 16px 11px 17px;box-shadow:0 0 0 3px var(--line)}
+.go2{position:absolute;left:50%;margin-left:-150px;bottom:-19px;width:300px;height:12px;border-radius:9px;background:var(--paper);box-shadow:0 0 0 3px var(--ink);overflow:hidden}
+.go2 i{display:block;height:100%;width:100%;background:var(--sea);transform-origin:0 0;transform:scaleX(var(--p,0));transition:transform .2s}
+.ready .go2{opacity:0}
+#title .glow{position:absolute;left:52.5%;top:0;width:0;height:0}
+#title .tapme{position:absolute;left:50%;top:0;display:none}
+.ready .pic::after{content:"";position:absolute;left:0;right:0;top:0;bottom:0;background:radial-gradient(circle at 51% 62%,rgba(255,240,170,.75),rgba(255,240,170,0) 19%);animation:gl 1.8s ease-in-out infinite alternate;mix-blend-mode:screen}
+@keyframes gl{from{opacity:.15}to{opacity:1}}
+#title .msg{display:none;position:absolute;left:8%;right:8%;top:8%;background:var(--paper);padding:18px;border-radius:14px;text-align:center;font-size:20px}
+#title.nogl .msg{display:block}#title.nogl .go2{display:none}
+@media (max-aspect-ratio:1/1){#title .pic{inset:auto;left:0;right:0;top:17%;height:min(100vw,56vh);background-position:46% 60%;background-size:auto 100%;box-shadow:0 0 0 8px var(--paper),0 0 0 11px var(--line),0 16px 26px rgba(60,40,20,.35)}#title .logo{bottom:calc(9% + var(--b))}.logo h1{white-space:normal;font-size:23vw;line-height:.98}.logo h1 br{display:inline}#title{background:linear-gradient(#e9dcc0,#d9bd92)}}
+@media (min-aspect-ratio:1/1){.logo h1 br{display:none}}
+/* 항해일지 */
+#log{position:fixed;inset:0;z-index:25;background:rgba(40,28,18,.55);display:none;padding:calc(12px + var(--t)) 12px calc(12px + var(--b))}
+#log.on{display:grid;place-items:center;grid-template:minmax(0,1fr)/minmax(0,1fr);animation:fade .3s}@keyframes fade{from{opacity:0}}
+.bk{position:relative;width:min(1080px,100%);height:min(680px,100%);background:#8a5a3a;border-radius:22px;padding:14px;box-shadow:0 0 0 3px #4a2f1c,0 18px 40px rgba(20,10,0,.45)}
+#pages{display:flex;height:100%;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;border-radius:12px;background:#fbf1da;touch-action:pan-x;scrollbar-width:none}#pages::-webkit-scrollbar{display:none}
+.sp{flex:0 0 100%;height:100%;scroll-snap-align:center;padding:18px 74px 20px;display:flex;flex-direction:column;align-items:center;background:linear-gradient(90deg,transparent 49.4%,rgba(120,80,40,.16) 50%,transparent 50.6%),repeating-linear-gradient(transparent 0 33px,rgba(120,160,190,.16) 33px 34px)}
+.sp h2{font-weight:400;font-size:34px;line-height:1.1}.sp h2 small{font-size:18px;color:#8a6b4c;margin-left:10px}
+.row{flex:1;min-height:0;display:flex;gap:34px;align-items:center;width:100%}
+.pol{flex:1;min-width:0;text-align:center}
+.pol .ph{display:block;width:100%;max-width:430px;margin:0 auto;background:#fff;padding:10px 10px 26px;border-radius:4px;box-shadow:0 5px 14px rgba(70,45,20,.3);transform:rotate(-2deg)}.pol:nth-child(2) .ph{transform:rotate(1.8deg)}
+.ph img{width:100%;aspect-ratio:3/2;object-fit:cover;display:block;background:#cfe6ea}.ph img.cut{object-fit:contain;padding:8%}
+.pol.no .ph img{background:none;filter:brightness(0) opacity(.2)}.pol.no .ph{background:#f0e4c8}.pol.no h3{color:#b79c78}
+.pol h3{font-weight:400;font-size:27px;margin-top:12px}.pol p{font-size:17px;line-height:1.5;color:#6b5238;max-width:21em;margin:4px auto 0;word-break:keep-all;min-height:3em}
+.ph.jig{animation:jig .5s}@keyframes jig{30%{transform:rotate(3deg) scale(1.05)}65%{transform:rotate(-4deg)}}
+.end{justify-content:center;gap:16px;background:repeating-linear-gradient(transparent 0 33px,rgba(120,160,190,.16) 33px 34px)}.end .all{width:min(480px,86%);border:10px solid #fff;box-shadow:0 5px 14px rgba(70,45,20,.3);transform:rotate(-1.5deg)}.end p{font-size:17px;line-height:1.6;color:#6b5238;text-align:center;max-width:26em;word-break:keep-all}
+.wipe{font-size:16px;color:#8a6b4c;padding:12px 20px;border-radius:12px;border:2px dashed #c9ab82}
+.ar{position:absolute;top:50%;width:56px;height:72px;margin-top:-36px;z-index:2;display:grid;place-items:center;border-radius:16px;background:var(--paper);box-shadow:0 0 0 3px var(--line)}.ar svg{width:28px;height:36px;fill:none;stroke:var(--ink);stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
+#pv{left:6px}#nx{right:6px}#x{position:absolute;right:-4px;top:-6px;z-index:3}
+@media (max-width:760px){.row{flex-direction:column;gap:10px;justify-content:center}.pol{flex:0 1 auto;width:100%}.pol .ph{max-width:min(60vw,25vh)}.pol h3{font-size:22px;margin-top:8px}.pol p{font-size:15px;min-height:0}.sp{padding:16px 22px 18px;background:repeating-linear-gradient(transparent 0 33px,rgba(120,160,190,.16) 33px 34px)}.ar{top:auto;bottom:-2px;margin:0;width:64px;height:54px}.bk{padding-bottom:60px}}
+@media (max-height:520px){.sp{padding-top:10px}.sp h2{font-size:24px}.pol .ph{max-width:min(56vh,40vw);padding:6px 6px 14px}.pol h3{font-size:20px;margin-top:6px}.pol p{font-size:14px;line-height:1.35;min-height:0}.bt{width:52px;height:52px}#book{right:82px}}
+@media (prefers-reduced-motion:reduce){#title .pic{animation:none}}
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="티노와 코코의 항해 놀이 화면"></canvas>
+<button class="bt" id="out" aria-label="놀이터로 가기" hidden><svg viewBox="0 0 40 40"><path d="M6 20L20 8l14 12M10 18v14h20V18M17 32v-8h6v8"/></svg></button>
+<button class="bt" id="home" aria-label="지구본으로"><svg viewBox="0 0 40 40"><circle cx="20" cy="19" r="13"/><path d="M8 15c6 3 18 3 24 0M8 24c6-3 18-3 24 0M20 6c-6 7-6 19 0 26M20 6c6 7 6 19 0 26M14 37h12"/></svg></button>
+<button class="bt" id="book" aria-label="항해일지"><svg viewBox="0 0 40 40"><path d="M20 10C15 6 9 6 5 7v24c5-1 11-1 15 3 4-4 10-4 15-3V7c-4-1-10-1-15 3zM20 10v24"/><path d="M10 14h5M10 20h5M25 14h5M25 20h5"/></svg></button>
+<button class="bt" id="snd" aria-label="소리"><svg viewBox="0 0 40 40"><path d="M7 16v8h6l8 7V9l-8 7z"/><path class="w" d="M26 14c3 3 3 9 0 12M30 10c6 5 6 15 0 20"/><path class="m" d="M27 15l9 10M36 15l-9 10"/></svg></button>
+<div id="card" role="status"></div>
+<div id="flash"></div>
+<div id="pola"><img alt=""></div>
+<svg id="hand" viewBox="0 0 70 84" aria-hidden="true"><path d="M14 8c4-4 11-2 12 4l4 20c2-5 9-5 11 0 3-4 10-3 11 2 4-3 10 0 10 6 1 13 0 23-6 32-3 5-8 8-14 8H31c-6 0-10-3-13-8L6 56c-3-5 3-10 8-7l5 4-7-39c0-2 0-4 2-6z" fill="#fffaf0" stroke="#4a3626" stroke-width="4" stroke-linejoin="round"/><path d="M31 33l2 12M42 33l1 11M53 36v9" stroke="#4a3626" stroke-width="3" stroke-linecap="round" fill="none"/></svg>
+<div id="veil"></div>
+<div id="log" role="dialog" aria-label="항해일지"><div class="bk"><div id="pages"></div><button class="ar" id="pv" aria-label="앞 장"><svg viewBox="0 0 28 36"><path d="M20 6L8 18l12 12"/></svg></button><button class="ar" id="nx" aria-label="다음 장"><svg viewBox="0 0 28 36"><path d="M8 6l12 12L8 30"/></svg></button><button class="bt" id="x" aria-label="닫기"><svg viewBox="0 0 40 40"><path d="M11 11l18 18M29 11L11 29"/></svg></button></div></div>
+<div id="want" aria-hidden="true"></div><div id="band" role="group" aria-label="합주 열두 자리"></div>
+<div id="title" role="button" tabindex="0" aria-label="시작"><div class="pic"></div><div class="logo"><h1 aria-label="티노코코 대항해"><span>티</span><span>노</span><span>코</span><span>코</span> <br><span>대</span><span>항</span><span>해</span></h1><p class="tag">바다 친구 열둘을 찾아 함께 노래해요</p><div class="go2"><i></i></div></div><p class="msg">이 기기의 브라우저가 3D 그리기(WebGL)를 지원하지 않아 항해를 시작할 수 없어요.</p></div>
+<script src="gl.js"></script><script src="data.js"></script><script src="sound.js"></script><script src="boat.js"></script><script src="sail.js"></script><script src="main.js"></script>
+</body>
+</html>
