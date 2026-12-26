@@ -15,7 +15,7 @@
   games/manifest.webmanifest      놀이터 앱 정보 (앱은 이것 하나)                                    ← 이 스크립트
   sw.js (사이트 맨 위)            놀이터 전체 오프라인 저장                                           ← 이 스크립트
 """
-import hashlib, json, math, os, shutil
+import hashlib, json, math, os, re, shutil
 from PIL import Image, ImageDraw
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -50,6 +50,9 @@ EXTRA_JS = {'meet': ['play.js']}   # 공통 놀이 틀(shared/play.js)을 쓰는
 COLORING = ['coloring/', 'coloring/index.html', 'coloring/icon.png'] + ['coloring/pages/%s.png' % p for p in ('hello', 'yay', 'tino', 'coco')]   # 색칠 놀이: 직접 작성, 오프라인 저장 목록에만 넣음
 # 대항해: 직접 작성. 저장 목록 맨 뒤에 둬 놀이터가 먼저 채워진다 (안 쓰는 그림 두 장은 뺌)
 VOYAGE = ['voyage/'] + sorted('voyage/' + f for f in os.listdir(os.path.join(ROOT, 'voyage')) if f.endswith(('.html', '.js', '.woff2'))) + sorted('voyage/%s/%s' % (d, f) for d in ('img', 'snd') for f in os.listdir(os.path.join(ROOT, 'voyage', d)) if f not in ('cloudy.webp', 'drum.webp'))
+# 첫 화면(games/index.html)이 바로 부르는 그림. 새 버전은 이것과 카드·글꼴·공통 js 만 받으면 바로 바뀐다
+CORE_FILES = {'shared/voice/manifest.json'} | {'shared/assets/%s_%s_v2.webp' % (w, a) for w in ('tino', 'coco') for a in ('stand', 'wave', 'present')} | {'shared/pics/%s.webp' % n for n in (
+    'bg_sky', 'o_gull', 'o_flowers', 'o_bush', 'o_dinoegg', '나무', '나비', '프테라노돈', '브라키오사우루스', '스테고사우루스', '디플로도쿠스', '트리케라톱스', '파라사우롤로푸스', '안킬로사우루스', '벨로키랍토르', '티라노사우루스')}
 STANDALONE = ['rainbow-bubbles', 'peekaboo', 'draw']   # draw: 그림그리기 (엔진 없이 혼자 도는 그림판)
 THREE_D = []   # three.js 3D 판 — 2026-11-08 느려서 폐기 (기록: docs/three-review/)
 
@@ -92,7 +95,7 @@ self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => {
   e.waitUntil((async () => {
     const keys = await caches.keys();
-    await Promise.all(keys.filter(k => !k.startsWith('playground-')).map(k => caches.delete(k)));
+    await Promise.all(keys.filter(k => !/^(playground|tkplay)-/.test(k)).map(k => caches.delete(k)));
     await self.registration.unregister();
     const cs = await self.clients.matchAll({ type: 'window' });
     cs.forEach(c => c.navigate(c.url));
@@ -101,39 +104,60 @@ self.addEventListener('activate', e => {
 """
 
 ROOT_SW = """// 티노코코 놀이터 오프라인 저장 (사이트 맨 위에 하나). 한 번 열면 인터넷 없이도 모든 게임이 열린다.
-// 저장된 것을 먼저 보여주고, 인터넷이 되면 뒤에서 새 파일로 바꿔 둔다 (다음에 열 때 반영).
-// VERSION 과 목록은 common/build_games.py 가 만든다.
-const VERSION = '{version}';
-const PRECACHE = {precache};
-// 저장 목록에서 빠진 파일만 받음. 한꺼번에 8개씩, 못 받은 것은 다음 기회에 다시 (첫 설치 중 인터넷이 끊겨도 언젠가 다 채워짐)
-//  cache: 'no-cache' = 배포 직후 브라우저에 남은 옛 파일이 새 버전에 섞이지 않게 서버에 확인
-let filling = null;
-const fill = () => filling = filling || (async () => {{
-  const c = await caches.open(VERSION), have = new Set((await c.keys()).map(r => r.url));
-  const todo = PRECACHE.map(u => new URL(u, self.registration.scope).href).filter(u => !have.has(u)); let left = todo.length;
-  await Promise.all(Array.from({{ length: 8 }}, async () => {{
-    while (todo.length) {{ const u = todo.shift(); try {{ await c.add(new Request(u, {{ cache: 'no-cache' }})); left--; }} catch (e) {{}} }}
-  }}));
-  return left === 0;
-}})().finally(() => {{ filling = null; }});
-// 옛 버전 저장은 새 버전이 다 채워진 뒤에만 지움
-const tidy = () => caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('playground-') && k !== VERSION).map(k => caches.delete(k))));
-self.addEventListener('install', e => {{
-  e.waitUntil(fill().then(full => full || fill()).then(() => self.skipWaiting()));
-}});
-self.addEventListener('activate', e => {{ e.waitUntil(self.clients.claim()); }});
-// 화면(games/index.html, shared/frame.js)이 열릴 때마다 'fill' 을 보냄 → 빠진 파일 다시 받기(retry)
-self.addEventListener('message', e => {{ if (e.data === 'fill') e.waitUntil(fill().then(full => full && tidy())); }});
-self.addEventListener('fetch', e => {{
-  const req = e.request;
-  if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
-  e.respondWith(caches.open(VERSION).then(async c => {{
-    const hit = await c.match(req, {{ ignoreSearch: true }});
-    const net = fetch(req).then(res => {{ if (res && res.status === 200 && res.type === 'basic') c.put(req, res.clone()); return res; }})
-      .catch(async () => hit || await caches.match(req, {{ ignoreSearch: true }}) || Response.error());   // 새 버전에 아직 없으면 옛 버전이라도
-    return hit || net;
-  }}));
-}});
+// 파일마다 내용 지문(sha256 앞 12자)을 달아 두고, 새 버전이 나오면 지문이 달라진 파일만 받는다.
+//  1) 설치 = 첫 화면에 필요한 앞쪽 CORE 개만 채우고 바로 새 버전으로 바뀐다 (몇 초)
+//  2) 나머지는 화면이 열릴 때마다 뒤에서 이어 받는다 (받다 끊겨도 받은 것은 남는다)
+//  3) 옛 파일은 다 채운 뒤 버전마다 딱 한 번만 지운다 (옛 버전이 받는 중인 새 버전을 지우던 문제, 2026-12-26)
+// 이 파일은 common/build_games.py 가 만든다. 게임 파일만 바꿔 올리고 이 파일을 안 바꾸면 설치된 기기에는 안 보인다
+//  → 배포는 반드시 common/deploy_pages.sh 로.
+const VERSION = '__VERSION__';
+const CORE = __CORE__;
+const FILES = __FILES__;
+const STORE = 'tkplay-files', SEEN = 'tkplay-seen', SCOPE = self.registration.scope;   // 'playground-' 로 시작하면 예전 버전이 지워 버린다
+const at = p => new URL(p, SCOPE).href, key = p => at(p) + '?h=' + FILES[p], PATHS = Object.keys(FILES), MARK = SCOPE + '__tidy?h=' + VERSION;
+const same = async (p, r) => { const d = await crypto.subtle.digest('SHA-256', await r.clone().arrayBuffer()); return [...new Uint8Array(d).slice(0, 6)].map(x => x.toString(16).padStart(2, '0')).join('') === FILES[p]; };
+const olds = async () => Promise.all((await caches.keys()).filter(k => k.startsWith('playground-')).map(k => caches.open(k)));   // 예전 방식 저장소
+// 한 파일 채우기: 이미 있음 → 예전 저장소에 같은 내용이 있으면 옮김 → 서버. 1 채움, 0 인터넷 끊김, -1 서버 파일이 지문과 다름(배포가 퍼지는 중)
+const grab = async (s, old, p) => {
+  if (await s.match(key(p))) return 1;
+  for (const c of old) { const r = await c.match(at(p), { ignoreSearch: true }); if (r && await same(p, r)) { await s.put(key(p), r); return 1; } }
+  let r; try { r = await fetch(at(p) + '?v=' + FILES[p]); if (!r.ok || !(await same(p, r))) return -1; } catch (e) { return 0; }
+  await s.put(key(p), r); return 1;
+};
+const fill = async paths => {
+  const s = await caches.open(STORE), old = await olds(), have = new Set((await s.keys()).map(r => r.url)), todo = paths.filter(p => !have.has(key(p))); let worst = 1;
+  await Promise.all(Array.from({ length: 8 }, async () => { while (todo.length) { let g = 0; try { g = await grab(s, old, todo.shift()); } catch (e) {} if (g < 1) worst = g === 0 || worst === 0 ? 0 : -1; } }));
+  return worst;
+};
+let filling = null; const fillAll = () => filling = filling || fill(PATHS).finally(() => { filling = null; });
+const tidy = async () => {
+  const s = await caches.open(STORE); if (self.registration.installing || self.registration.waiting || await s.match(MARK)) return;
+  const keep = new Set(PATHS.map(key)); for (const r of await s.keys()) if (!keep.has(r.url)) await s.delete(r);
+  for (const k of await caches.keys()) if (k.startsWith('playground-')) await caches.delete(k);
+  await s.put(MARK, new Response('1'));
+};
+self.addEventListener('install', e => {
+  const core = PATHS.slice(0, CORE);   // 인터넷이 끊겨 못 채우면 설치를 미루고 옛 버전을 그대로 쓴다 (다음에 열 때 이어 받음)
+  e.waitUntil(fill(core).then(g => g === 1 ? 1 : fill(core)).then(g => { if (g === 0) throw new Error('offline'); return self.skipWaiting(); }));
+});
+self.addEventListener('activate', e => { e.waitUntil(self.clients.claim()); });
+// 화면(games/index.html, shared/frame.js)이 열릴 때마다 'fill' 을 보냄 → 빠진 파일 이어 받기(retry)
+self.addEventListener('message', e => { if (e.data === 'fill') e.waitUntil(fillAll().then(g => g === 1 && tidy())); });
+self.addEventListener('fetch', e => {
+  const req = e.request, u = new URL(req.url);
+  if (req.method !== 'GET' || u.origin !== location.origin || !u.href.startsWith(SCOPE)) return;
+  let p = decodeURIComponent(u.pathname.slice(new URL(SCOPE).pathname.length)); if (!p || p.endsWith('/')) p += 'index.html';
+  e.respondWith((async () => {
+    const s = await caches.open(STORE), hit = FILES[p] && await s.match(key(p)); if (hit) return hit;
+    try {
+      const r = await fetch(req);
+      if (r.status === 200 && r.type === 'basic') { const c = r.clone(); e.waitUntil((async () => { if (!FILES[p]) (await caches.open(SEEN)).put(at(p), c); else if (await same(p, c)) await s.put(key(p), c); })().catch(() => {})); }
+      return r;
+    } catch (err) {   // 인터넷 없음: 아직 못 받은 파일은 옛 버전이라도
+      const r = await s.match(at(p), { ignoreSearch: true }) || await caches.match(at(p), { ignoreSearch: true }); if (r) return r; throw err;
+    }
+  })());
+});
 """
 
 
@@ -384,13 +408,14 @@ def build():
         files += [name + '/', name + '/index.html', name + '/icons/icon-192.png']
         if name in GAMES: files.append(name + '/game.js')
     files += COLORING + VOYAGE
-    h = hashlib.md5()
+    files = list(dict.fromkeys(f + 'index.html' if f.endswith('/') else f for f in files))
+    core = [f for f in files if f in CORE_FILES or re.match(r'games/|shared/[a-z]+\.js$|shared/(cards|fonts)/', f)]   # 첫 화면이 바로 뜨는 데 필요한 것
+    files = core + [f for f in files if f not in set(core)]
+    sums = {}
     for f in files:
-        p = os.path.join(ROOT, f, 'index.html') if f.endswith('/') else os.path.join(ROOT, f)
-        with open(p, 'rb') as fh: h.update(fh.read())
-    h.update(ROOT_SW.encode('utf-8'))
-    version = 'playground-' + h.hexdigest()[:10]
-    write(os.path.join(ROOT, 'sw.js'), ROOT_SW.format(version=version, precache=json.dumps(['./'] + ['./' + f for f in files], ensure_ascii=False, indent=1)))
+        with open(os.path.join(ROOT, f), 'rb') as fh: sums[f] = hashlib.sha256(fh.read()).hexdigest()[:12]
+    version = 'playground-' + hashlib.md5((json.dumps(sums) + ROOT_SW).encode('utf-8')).hexdigest()[:10]
+    write(os.path.join(ROOT, 'sw.js'), ROOT_SW.replace('__VERSION__', version).replace('__CORE__', str(len(core))).replace('__FILES__', json.dumps(sums, ensure_ascii=False, indent=1)))
     print('built', len(GAMES), 'engine games +', len(STANDALONE), 'standalone,', len(files), 'precached files,', version)
 
 

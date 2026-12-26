@@ -455,13 +455,20 @@ render(); setInterval(render, 15000);
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
   const root = new URL('../', location.href).href;
   navigator.serviceWorker.getRegistrations().then(rs => rs.forEach(r => { if (r.scope !== root && r.scope.startsWith(root)) r.unregister(); })).catch(() => {});
-  navigator.serviceWorker.register('../sw.js', { scope: '../' }).then(r => r.update()).catch(() => {});
-  const fill = () => navigator.serviceWorker.ready.then(r => { if (navigator.onLine && r.active) r.active.postMessage('fill'); }).catch(() => {});   // 저장이 덜 된 파일 다시 받기
-  fill(); addEventListener('online', fill);
-  // 새 버전을 받아 바뀌면(처음 설치 말고) 작은 띠: 다시 열면 새 게임·수정이 바로 보임
-  const had = !!navigator.serviceWorker.controller;
-  navigator.serviceWorker.addEventListener('controllerchange', () => {
-    if (!had || document.getElementById('upd')) return;
+  const SW = navigator.serviceWorker, reg = SW.register('../sw.js', { scope: '../' }).catch(() => null);
+  const fill = () => SW.ready.then(r => { if (navigator.onLine && r.active) r.active.postMessage('fill'); }).catch(() => {});   // 저장이 덜 된 파일 이어 받기
+  // 새 버전 확인: 열 때마다 + 설치된 앱으로 다시 돌아올 때마다(앱은 새로 열리지 않고 그대로 다시 보인다) + 켜 둔 채 30분마다
+  let looked = 0; const look = () => reg.then(r => { if (r && navigator.onLine && Date.now() - looked > 20000) { looked = Date.now(); return r.update(); } }).catch(() => {});
+  look(); fill(); addEventListener('online', () => { look(); fill(); }); setInterval(look, 30 * 60000);
+  const calm = () => !document.body.classList.contains('sheet-open');   // 설정·녹음 중엔 다시 열지 않음
+  let touched = false, ready = false; addEventListener('pointerdown', () => { touched = true; }, true);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { if (ready && calm()) location.reload(); } else { touched = false; look(); } });
+  // 새 버전으로 바뀌면(처음 설치 말고): 아직 손대기 전이면 스스로 다시 열고, 쓰는 중이면 작은 띠. 스스로 여는 건 10분에 한 번만
+  let had = !!SW.controller;
+  SW.addEventListener('controllerchange', () => {
+    fill(); if (!had) { had = true; return; } if (ready) return; ready = true;
+    let t = 0; try { t = +sessionStorage.getItem('tk-auto') || 0; } catch (e) {}
+    if (!touched && calm() && Date.now() - t > 600000) { try { sessionStorage.setItem('tk-auto', Date.now()); } catch (e) {} location.reload(); return; }
     const b = document.createElement('button'); b.id = 'upd'; b.type = 'button';
     b.textContent = '새 버전이 준비됐어요 — 눌러서 다시 열기';
     b.addEventListener('click', () => location.reload());
