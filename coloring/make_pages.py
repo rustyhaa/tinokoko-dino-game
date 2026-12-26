@@ -29,11 +29,11 @@ def ref(name, back, art, sea, extra=()):   # back: 배경 선(0~1), art: [(그�
         w, h, cy = s[1].stop - s[1].start, s[0].stop - s[0].start, (s[0].stop + s[0].start) / 2
         if i == big: c = light('#5BC0EB', .5)
         elif w > 900: c = light('#FFD84D', .45) if sea else light('#7BCB6A', .8)
-        elif cy > 400 and not sea: c = light('#FF94B8', 1)
+        elif name in ('fingerheart', 'thumbsup') or (cy > 400 and not sea): c = light('#FF94B8', 1)
         elif sea or w > h * 1.35: c = np.array([255., 255, 255])
         else: c = light('#FFD84D', 1)
         img[N.binary_dilation(L == i, iterations=3)] = c
-    PAL[name] = palette([f for f, *_ in art], ['#%02X%02X%02X' % tuple(int(round(v)) for v in c) for c in ([light('#5BC0EB', .5)] + ([light('#FFD84D', .45)] if sea and name != 'jelly' else []) + ([light('#7BCB6A', .8)] if not sea else []) + ([rgb('#FFD84D')] if not sea else []) + ([rgb('#FF94B8')] if name == 'tino' else []))])[0]
+    PAL[name] = palette([f for f, *_ in art], ['#%02X%02X%02X' % tuple(int(round(v)) for v in c) for c in ([light('#5BC0EB', .5)] + ([light('#FFD84D', .45)] if sea and name != 'jelly' else []) + ([light('#7BCB6A', .8)] if not sea else []) + ([rgb('#FFD84D')] if not sea else []) + ([rgb('#FF94B8')] if name in ('tino', 'fingerheart', 'thumbsup') else []))])[0]
     b = back[..., None]; out = Image.fromarray((img * (1 - b) + np.array(C) * b).astype('uint8')).convert('RGBA')
     for f, x0, y0, x1, y1 in art:
         im = Image.open(os.path.join(R, f)).convert('RGBA'); im = im.crop(im.getbbox()).resize((round(x1 - x0), round(y1 - y0)), Image.LANCZOS); out.alpha_composite(im, (round(x0), round(y0)))
@@ -69,7 +69,55 @@ def palette(arts, bg):
 PAL = {}
 def wide(b):   # 땅 줄만 (발끝 조각은 뺀다)
     L, n = N.label(b > .1, np.ones((3, 3))); return np.where(np.isin(L, [i for i, s in enumerate(N.find_objects(L), 1) if s[1].stop - s[1].start > 900]), b, 0)
+# ---- 티노·코코 그림을 흰색으로 칠해 선만 남기기 (12-26 사용자 생각). 코코는 몸이 검어서 몸 덩어리는 테두리만 남긴다. art/library 원본은 읽기만 한다
+def parts(m): return N.label(m,np.ones((3,3)))
+def drop(m,k): L,n=parts(m); c=N.sum(m,L,range(1,n+1)); return np.isin(L,1+np.flatnonzero(np.asarray(c)>k))
+def whiten(name, H):
+    im=Image.open(os.path.join(R, 'art', 'library', name + '_v2.webp')).convert('RGBA'); im=im.crop(im.getbbox()); k=H/im.height; u=H/900; im=im.resize((round(im.width*k),H),Image.LANCZOS); a=np.pad(np.asarray(im).astype(float),((14,14),(14,14),(0,0)))
+    al=a[...,3:]/255; rgb=a[...,:3]*al+255*(1-al); rgb=np.stack([N.gaussian_filter(rgb[...,i],1.1*u) for i in range(3)],-1); g=rgb@[.3,.59,.11]; blue=rgb[...,2]-rgb[...,0]
+    r=lambda v:max(1,round(v*u)); out=a[...,3]<120; dark=(g<92)&(blue<np.where(g>58,30,60))
+    thick=N.binary_opening(dark,iterations=r(8)); L,n=parts(thick); near=N.binary_dilation(out,iterations=r(12)); big=np.zeros_like(dark)
+    for i,s in enumerate(N.find_objects(L),1):
+        c=L[s]==i; big[s]|=c&(c.sum()>9000*u*u or (near[s]&c).any())
+    body=N.binary_dilation(big,iterations=r(10))&dark; body=N.binary_closing(body,iterations=r(9))&~out&(g<125)&(blue<45); L,n=parts(~body); c=np.bincount(L.ravel()); hole=(c<2200*u*u)[L]&~body; body|=hole      # 머리의 작은 흰 점은 메운다
+    thin=dark&~body; edge=body&~N.binary_erosion(body,iterations=r(6)); w=body.astype(float)
+    loc=N.gaussian_filter(np.where(body,g,0),12*u)/np.maximum(N.gaussian_filter(w,12*u),.05); inner=N.binary_erosion(body,iterations=r(26))&(g<loc-8); inner=drop(inner&~N.binary_dilation(hole,iterations=r(8)),330*u*u); inner=N.binary_closing(inner,iterations=r(3))
+    soft=(~dark)&(g<N.gaussian_filter(g,20*u)-np.where(blue>30,42,30))&(g<150)&~N.binary_dilation(body,iterations=r(3)); m=drop(thin|edge|soft,190*u*u)|inner
+    L, n = parts(m)   # 검은 몸 한가운데 외따로 남은 작은 자국(흰 점 자리)은 지운다
+    deep = N.binary_erosion(body, iterations=r(9))
+    for i, q in enumerate(N.find_objects(L), 1):
+        if max(q[0].stop - q[0].start, q[1].stop - q[1].start) < 80 * u and deep[q][L[q] == i].mean() > .5: m[q] &= L[q] != i
+    if 'coco' in name:   # 티셔츠 물결: 파란 바탕 속 작은 흰 무늬의 테두리
+        wh=(g>205)&(blue<34)&~out; L,n=parts(wh); shirt=N.binary_dilation((blue>45)&(g>120),iterations=r(3))
+        for i,s in enumerate(N.find_objects(L),1):
+            q=L==i; ar=q.sum()
+            if 350*u*u<ar<9000*u*u:
+                ring=N.binary_dilation(q,iterations=r(6))&~q
+                if shirt[ring].mean()>.8: m|=N.binary_dilation(q,iterations=r(4))&~N.binary_erosion(q,iterations=1)
+    return m
+# 이름: (배경, 그림 높이). 둘이 같은 자세로 나란히
+DUO = {'dance': ('star', 660), 'sit': ('bubble', 600), 'fingerheart': ('heart', 640), 'run': ('sun', 600), 'clap': ('star', 640), 'proud': ('sun', 640), 'thumbsup': ('heart', 640), 'present': ('bubble', 640)}
+def back_of(kind):
+    if kind == 'sun': return part('hello', 0, 240)
+    if kind == 'star': a = part('yay', 0, 220); L, n = N.label(a > .2, np.ones((3, 3))); return np.where(np.isin(L, [i for i, q in enumerate(N.find_objects(L), 1) if q[0].stop < 205]), a, 0)
+    if kind == 'bubble': return bubbles()
+    a = part('tino', 0, 1000); L, n = N.label(a > .1, np.ones((3, 3))); q = next(q for q in N.find_objects(L) if 60 < q[1].stop - q[1].start < 130 and 440 < q[0].start < 620 and q[1].start > 740); h = Image.fromarray((a[q] * 255).astype('uint8')); o = Image.new('L', (1000, 1000))
+    for x, y, w in ((90, 60, 84), (300, 120, 62), (460, 36, 96), (668, 122, 62), (824, 58, 84)): o.paste(h.resize((w, w), Image.LANCZOS), (x, y))
+    return np.asarray(o) / 255.
+def duo(pose, kind, H):
+    fig = np.zeros((1000, 1000)); art = []; hole = np.zeros((1000, 1000), bool); ms = [whiten('%s_%s' % (n, pose), H) for n in ('tino', 'coco')]; k = min(1, 960 / sum(m.shape[1] for m in ms))
+    if k < 1: ms = [whiten('%s_%s' % (n, pose), int(H * k)) for n in ('tino', 'coco')]
+    gap = (1000 - sum(m.shape[1] for m in ms)) / 3; x = gap
+    for n, m in zip(('tino', 'coco'), ms):
+        h, w = m.shape; xi, y = round(x), 936 - h; f = np.clip(N.gaussian_filter(N.binary_dilation(m).astype(float), .8) * 1.25, 0, 1); fig[y:y + h, xi:xi + w] = np.maximum(fig[y:y + h, xi:xi + w], f)
+        art.append(('art/library/%s_%s_v2.webp' % (n, pose), xi + 14, y + 14, xi + w - 14, y + h - 14)); x += w + gap
+    hole = N.binary_dilation(N.binary_fill_holes(fig > .4), iterations=14); b = np.maximum(back_of(kind), wide(part('yay', 928, 965))); L, n = N.label(b > .2, np.ones((3, 3)))
+    for i, q in enumerate(N.find_objects(L), 1):
+        if q[1].stop - q[1].start < 900 and (hole & (L == i)).any(): b = np.where(L == i, 0, b)
+    gr = wide(part('yay', 928, 965)); b = np.where(hole, 0, b); shown = np.maximum(b, np.where(N.binary_fill_holes(fig > .4), 0, gr)); b = np.maximum(b, gr); im = np.zeros((1000, 1000, 4), 'uint8'); im[..., :3] = C; im[..., 3] = (np.maximum(fig, shown) * 255).astype('uint8')
+    Image.fromarray(im).quantize(32, method=Image.Quantize.FASTOCTREE).save(os.path.join(R, 'coloring', 'pages', pose + '.png'), optimize=True); ref(pose, b, art, kind == 'bubble')
 if __name__ == '__main__':
+    for n, (kind, H) in DUO.items(): duo(n, kind, H)
     for n, who in FIRST.items():
         a = np.maximum(part(n, 0, 960 if n in ('hello', 'yay') else 0), 0); fig = np.zeros((1000, 1000), bool)
         for _, x0, y0, x1, y1 in who: fig[y0:y1, x0:x1] = True

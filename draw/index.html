@@ -44,6 +44,7 @@
   #live{background:linear-gradient(135deg,#ffd6e6,#fff0b8 50%,#c9ecff);border-color:#fff;box-shadow:0 0 0 3px #f3a9c4}
   #live.ready{animation:glow 1.6s ease-in-out infinite}@keyframes glow{50%{box-shadow:0 0 0 7px #ffd15c}}
   #board{display:block;flex:1;width:100%;min-height:0;border-radius:20px;background:#fff;box-shadow:0 0 0 3px #F1E2C2,0 4px 14px rgba(90,70,54,.1);touch-action:none;cursor:crosshair}
+  #line{position:fixed;pointer-events:none;z-index:1}.sheet{width:var(--u);background-color:#fff;background-size:contain;background-position:center;background-repeat:no-repeat}
   #tray{flex:none;height:calc(var(--u) + 14px);display:flex;align-items:center;gap:calc(var(--u)*.16);overflow-x:auto;overflow-y:hidden;scrollbar-width:none;padding:0 6px}
   #tray::-webkit-scrollbar{display:none}#tray>*:first-child{margin-left:auto}#tray>*:last-child{margin-right:auto}
   .swatch{border-color:#fff;box-shadow:0 0 0 2px rgba(90,70,54,.28)}
@@ -80,6 +81,7 @@
     </div>
   </div>
   <canvas id="board" aria-label="그림판"></canvas>
+  <img id="line" alt="" hidden>
   <div id="tray"></div>
 </div>
 <div id="book" hidden><button type="button" id="close" aria-label="닫기">✖️</button><div class="grid"></div></div>
