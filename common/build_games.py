@@ -394,8 +394,8 @@ def build():
         files += ['shared/voice/manifest.json']
         for dp, dn, fn in os.walk(vdir):
             for f in sorted(fn):
-                if f.endswith('.mp3'): files.append(os.path.relpath(os.path.join(dp, f), ROOT).replace(os.sep, '/'))
-    files += sorted('assets/' + f for f in os.listdir(os.path.join(ROOT, 'assets')) if f.endswith('.png'))   # 러너 그림
+                if f.endswith('.mp3') and not re.match(r'\d\d_', f): files.append(os.path.relpath(os.path.join(dp, f), ROOT).replace(os.sep, '/'))   # 01_hello 같은 옛 문장은 아무 게임도 안 씀
+    with open(os.path.join(ROOT, 'index.html'), encoding='utf-8') as fh: files += sorted(set(re.findall(r'assets/\w+\.png', fh.read())))   # 러너가 실제로 쓰는 그림만
     files += pics + ['shared/assets/%s.webp' % s for s in SPRITES + LIB_SPRITES] + ['shared/icons/icon-%d.png' % n for n in (180, 192, 512)] + ['shared/icons/runner-192.png']
     files += sorted('shared/cards/' + f for f in os.listdir(os.path.join(ROOT, 'shared', 'cards')) if f.endswith('.webp'))   # 첫 화면 카드 그림 (common/build_cards.py)
     for name in THREE_D:
@@ -405,7 +405,7 @@ def build():
         for f in sorted(fn):
             if f.endswith('.js'): files.append(os.path.relpath(os.path.join(dp, f), ROOT).replace(os.sep, '/'))
     for name in list(GAMES) + STANDALONE:
-        files += [name + '/', name + '/index.html', name + '/icons/icon-192.png']
+        files += [name + '/', name + '/index.html']
         if name in GAMES: files.append(name + '/game.js')
     files += COLORING + VOYAGE
     files = list(dict.fromkeys(f + 'index.html' if f.endswith('/') else f for f in files))

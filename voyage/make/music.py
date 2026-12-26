@@ -75,9 +75,9 @@ def midi(tracks,f,reps=1,off=0,tr=0):
         ev.sort(key=lambda e:(e[0],e[1])); z=0
         for a,on,q,v in ev: t.append(mido.Message('note_on' if on else 'note_off',note=q,velocity=v,channel=k,time=a-z)); z=a
     m.save(f)
-def render(n,mid,cut=None,ch=1,br='56k',gain=.7,af=''):
+def render(n,mid,cut=None,ch=1,br='40k',gain=.7,af=''):
     w=TMP+n+'.wav'; subprocess.run(['fluidsynth','-ni','-q','-g',str(gain),'-r','44100','-o','synth.reverb.room-size=0.75','-o','synth.reverb.level=0.55','-F',w,SF,mid],check=True,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
-    a=['ffmpeg','-y','-loglevel','error']+(['-ss',str(cut[0]),'-t',str(cut[1])] if cut else [])+['-i',w]+(['-af',af] if af else [])+['-ac',str(ch),'-ar','32000','-b:a',br,OUT+n+'.mp3']; subprocess.run(a,check=True); return n
+    a=['ffmpeg','-y','-loglevel','error']+(['-ss',str(cut[0]),'-t',str(cut[1])] if cut else [])+['-i',w]+(['-af',af] if af else [])+['-ac',str(ch),'-ar','24000' if br=='40k' else '32000','-b:a',br,'-compression_level','0',OUT+n+'.mp3']; subprocess.run(a,check=True); return n
 def stem(n): f=TMP+n+'.mid'; midi(S[n],f,3); return render(n,f,(23.75,24.75))
 def finale():
     T=[]; shift=lambda tr,b,a=0,z=96,tp=0,g=1: [(pr,[(s+b*6,q+(tp if pr!='dr' else 0),l,min(127,v*g)) for s,q,l,v in ns if a<=s<z],vol) for pr,ns,vol in tr]
@@ -97,7 +97,7 @@ def big(n,tr,ln,**k):
     ps=[tr[i:i+13] for i in range(0,len(tr),13)]; ws=[]
     for i,q in enumerate(ps):
         f=TMP+n+str(i)+'.mid'; midi(q,f); w=TMP+n+str(i)+'.wav'; ws.append(w); subprocess.run(['fluidsynth','-ni','-q','-g','.45','-r','44100','-o','synth.reverb.room-size=0.8','-o','synth.reverb.level=0.6','-F',w,SF,f],check=True,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
-    subprocess.run(['ffmpeg','-y','-loglevel','error']+sum([['-i',w] for w in ws],[])+['-filter_complex','amix=inputs=%d:normalize=0,acompressor=threshold=-16dB:ratio=3:attack=15:release=250,loudnorm=I=-16:TP=-1.5'%len(ws),'-t',str(ln),'-ar','44100','-b:a','128k',OUT+n+'.mp3'],check=True); return n
+    subprocess.run(['ffmpeg','-y','-loglevel','error']+sum([['-i',w] for w in ws],[])+['-filter_complex','amix=inputs=%d:normalize=0,acompressor=threshold=-16dB:ratio=3:attack=15:release=250,loudnorm=I=-16:TP=-1.5'%len(ws),'-t',str(ln),'-ar','32000','-b:a','80k','-compression_level','0',OUT+n+'.mp3'],check=True); return n
 def ones():
     J={'mari':[(12,[(0,74,3,110)],120)],'bell':[(9,[(0,86,4,100)],110),(10,[(0,86,4,80)],100)],'taiko':[(116,[(0,45,4,120)],127)],'harp':[(46,[(i*.22,p(x),6,70+i*3) for i,x in enumerate('D4 F#4 A4 B4 D5 F#5 A5 B5 D6 F#6 A6 D7'.split())],120)],
        'choir':[(52,[(0,p(x),9,v) for x,v in (('D4',95),('A4',95),('D5',100),('F#5',95))],120),(48,[(0,p(x),9,70) for x in 'D3 A3 D4 F#4'.split()],100),('dr',[(0,49,6,80)],90)],'clap':[('dr',[(0,39,1,110)],120)],'wood':[('dr',[(0,76,1,115)],127)]}
@@ -108,6 +108,6 @@ if __name__=='__main__':
         fs=[x.submit(stem,n) for n in S]+[x.submit(big,'finale',finale(),88),x.submit(ones)]
         # 제목 노래: 하프 전주 + 오카리나 가락, 뒤에 합창
         T=[(46,[(s,q,l,v) for s,q,l,v in arp(50,[0,2,3,4,5,4],70,2.4)],105),(48,pad(57,3,48),80),(79,[z for z in MEL(0,84)],100),(52,[z for z in line(M,70) if z[0]>=48],90),(43,bass(38,60),90),(10,[(s,q+12,l,60) for s,q,l,v in MEL() if s>=48],80)]
-        fs.append(x.submit(lambda:(midi(T,TMP+'title.mid',3),render('title',TMP+'title.mid',(23.75,24.75),2,'96k'))))
+        fs.append(x.submit(lambda:(midi(T,TMP+'title.mid',3),render('title',TMP+'title.mid',(23.75,24.75),2,'72k'))))
         for f in fs: f.result()
     print(sorted(os.listdir(OUT)))
