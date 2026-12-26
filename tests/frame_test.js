@@ -9,7 +9,7 @@ const DEV = {
   galaxyS: { viewport: { width: 412, height: 915 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2.6 },
   ipadP: { viewport: { width: 820, height: 1180 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 },
   ipadL: { viewport: { width: 1180, height: 820 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 },
-  galaxyTab: { viewport: { width: 800, height: 1280 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 },
+  galaxyTab: { viewport: { width: 800, height: 1280 }, isMobile: true, hasTouch: true, deviceScaleFactor: 1.5 },
 };
 const R = { demo: {}, home: {}, sleep: {}, hub: {}, pwa: {}, errs: [] };
 // 저장 목록(sw.js FILES) 중 아직 저장 안 된 파일

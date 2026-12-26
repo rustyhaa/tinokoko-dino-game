@@ -6,7 +6,7 @@ const games = process.argv.slice(2);
 (async () => {
   const B = await serve(), b = await chromium.launch(), all = {};
   for (const g of games) {
-    for (const cfg of [{ name: 'land', viewport: { width: 1280, height: 720 } }, { name: 'port', viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }].filter(c => !process.env.VIEW || c.name === process.env.VIEW)) {
+    for (const cfg of [{ name: 'land', viewport: { width: 1280, height: 800 } }, { name: 'port', viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }].filter(c => !process.env.VIEW || c.name === process.env.VIEW)) {
       const ctx = await b.newContext(cfg); const p = await ctx.newPage(); const errs = [];
       p.on('pageerror', e => errs.push(String(e))); p.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
       await p.goto(`${B}${g}/`); await p.waitForTimeout(1500);
