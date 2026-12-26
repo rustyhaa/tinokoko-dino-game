@@ -180,7 +180,22 @@
     ...['trex', 'trike', 'dolphin', 'spino', 'narwhal', 'amarga', 'beluga', 'ptera', 'sperm', 'iguano', 'plesio', 'jelly'].map(id => ({ id, src: 'pages/' + id + '.png', label: id })),   // 공룡·고래 친구 (make_pages.py)
   ];
 // 그림마다 원본에 실제로 있는 색 + 기본 색 = 16색 (12-26 사용자: "적어도 원본에 있는 색깔은 나와야"). make_pages.py 가 적는다
-  const PAL = /*PAL*/{}/*END*/;
+  const PAL = /*PAL*/{"hello": ["#F2665A", "#F9BAAB", "#E58944", "#F6AE7A", "#F2D697", "#F9D56E", "#FFD84D", "#95D588", "#ADE0F5", "#628AAA", "#9ABFE1", "#4373A3", "#A274DC", "#3D3A3A", "#E3D7C9", "#FFFFFF"],
+    "yay": ["#F2665A", "#F9BAAC", "#F4AB7D", "#B09053", "#F8D673", "#FFD84D", "#7AA061", "#95D588", "#ADE0F5", "#9FC3E2", "#688EAE", "#4876A6", "#A274DC", "#3D3A3A", "#DBD7D3", "#FFFFFF"],
+    "tino": ["#F2665A", "#E07D39", "#F5B07C", "#916E3F", "#F4D495", "#F9D570", "#FFD84D", "#7BA462", "#95D588", "#ADE0F5", "#668CAB", "#3A78D6", "#A274DC", "#FF94B8", "#3D3A3A", "#FFFFFF"],
+    "coco": ["#F2665A", "#F8BDAE", "#FF9F43", "#A57A52", "#FFD84D", "#FFEDAF", "#7BCB6A", "#ADE0F5", "#729EC3", "#9CC0E1", "#4171A2", "#A274DC", "#FF94B8", "#3D3A3A", "#B4AEAA", "#FFFFFF"],
+    "trex": ["#F2665A", "#E79F8B", "#FF9F43", "#E8C995", "#8A7549", "#FFD84D", "#B0A068", "#95D588", "#ADE0F5", "#5BC0EB", "#3A78D6", "#A274DC", "#FF94B8", "#3D3A3A", "#BBB2A6", "#FFFFFF"],
+    "trike": ["#F2665A", "#DD9760", "#7A5231", "#FF9F43", "#F2B97B", "#F0D1AF", "#FFD84D", "#95D588", "#ADE0F5", "#5BC0EB", "#3A78D6", "#A274DC", "#FF94B8", "#3D3A3A", "#F4E6D3", "#FFFFFF"],
+    "spino": ["#CB6044", "#E87F60", "#AF6A55", "#745547", "#E2AB83", "#FF9F43", "#F4CD9D", "#FFD84D", "#95D588", "#ADE0F5", "#5BC0EB", "#3A78D6", "#A274DC", "#FF94B8", "#3D3A3A", "#FFFFFF"],
+    "iguano": ["#F2665A", "#F9A496", "#FF9F43", "#FFD84D", "#C5B580", "#FCEEBC", "#5F5A29", "#CFD45E", "#97B15D", "#95D588", "#ADE0F5", "#3A78D6", "#A274DC", "#3D3A3A", "#ADA593", "#FFFFFF"],
+    "amarga": ["#F2665A", "#FF9F43", "#A57A52", "#FFD84D", "#7BCB6A", "#95D588", "#ADE0F5", "#5BC0EB", "#3A78D6", "#A274DC", "#C9AECD", "#FF94B8", "#3D3A3A", "#A9B4BE", "#DEC4D1", "#FFFFFF"],
+    "ptera": ["#F2665A", "#FF9F43", "#A57A52", "#FFD84D", "#7BCB6A", "#95D588", "#ADE0F5", "#5BC0EB", "#3A78D6", "#A274DC", "#FF94B8", "#3D3A3A", "#B9A5B8", "#A9B4BE", "#D0C4CD", "#FFFFFF"],
+    "plesio": ["#F2665A", "#FF9F43", "#A57A52", "#FFD84D", "#FFEDAF", "#7BCB6A", "#90D5D9", "#ADE0F5", "#5BC0EB", "#3A78D6", "#A274DC", "#FF94B8", "#3D3A3A", "#A9B4BE", "#B8B5AA", "#FFFFFF"],
+    "narwhal": ["#E1AEA7", "#F2665A", "#FF9F43", "#A57A52", "#E3D0B3", "#FFD84D", "#FFEDAF", "#7BCB6A", "#ADE0F5", "#3A78D6", "#A274DC", "#FF94B8", "#3D3A3A", "#95AAB7", "#B3C8D4", "#FFFFFF"],
+    "beluga": ["#EDB3AB", "#F2665A", "#FF9F43", "#A57A52", "#FFD84D", "#FFEDAF", "#7BCB6A", "#ADE0F5", "#5BC0EB", "#3A78D6", "#A274DC", "#FF94B8", "#3D3A3A", "#A9B4BE", "#C8CED7", "#FFFFFF"],
+    "sperm": ["#F2665A", "#FF9F43", "#A57A52", "#FFD84D", "#FFEDAF", "#7BCB6A", "#ADE0F5", "#5BC0EB", "#3A78D6", "#A274DC", "#FF94B8", "#3D3A3A", "#3D3A3A", "#99A3A8", "#A9B4BE", "#FFFFFF"],
+    "dolphin": ["#F2665A", "#FF9F43", "#A57A52", "#FFD84D", "#FFEDAF", "#7BCB6A", "#ADE0F5", "#5BC0EB", "#94B2C6", "#6D8BA7", "#3A78D6", "#A274DC", "#FF94B8", "#3D3A3A", "#CFE1E9", "#FFFFFF"],
+    "jelly": ["#F2665A", "#FF9F43", "#A57A52", "#FFD84D", "#7BCB6A", "#ADE0F5", "#5BC0EB", "#3A78D6", "#A274DC", "#BDA5CD", "#E0C7E8", "#ECA3AA", "#3D3A3A", "#BDB4B9", "#EEDFF1", "#FFFFFF"]}/*END*/;
   const PEN_W = 30, UNDO_MAX = 10, KEY = 'tinococo-coloring:';
 
   const $ = (s) => document.querySelector(s);

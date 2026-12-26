@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="한글 놀이터">
-<link rel="apple-touch-icon" href="../shared/icons/icon-180.png">
+<link rel="apple-touch-icon" href="../shared/icons/app-180.png">
 <style>
   /* 그림그리기 (12-26 새로 짬: 만 세 살 둘이 갤럭시탭 가로로 쓰는 사진을 보고)
      - 글자를 못 읽으니 버튼은 그림만, 크게. 위 줄 = 도구, 아래 줄 = 지금 도구에 맞는 것(색 / 도장 / 종이)
@@ -35,6 +35,7 @@
   #tray::-webkit-scrollbar{display:none}#tray>*:first-child{margin-left:auto}#tray>*:last-child{margin-right:auto}
   .swatch{border-color:#fff;box-shadow:0 0 0 2px rgba(90,70,54,.28)}
   .swatch[aria-pressed=true],.stamp[aria-pressed=true]{transform:scale(1.12);box-shadow:0 0 0 4px var(--on);border-color:#fff}
+  .swatch{width:min(var(--u),calc((100vw - 32px)/16 - var(--u)*.16));height:min(var(--u),calc((100vw - 32px)/16 - var(--u)*.16));min-width:38px;min-height:38px}   /* A8 가로에서 16색이 한 줄에 다 보이게 */
   .stamp,.paper{border-radius:18px;touch-action:pan-x}.paper{width:calc(var(--u)*1.5);background-size:cover;background-position:50% 60%;border-color:#fff;box-shadow:0 0 0 2px rgba(90,70,54,.25)}
   body.live #toolbar .group:not(.act),body.live #tray{opacity:.25;pointer-events:none}
   #book{position:fixed;inset:0;z-index:6;background:#fff8e7;overflow-y:auto;padding:max(12px,env(safe-area-inset-top)) 16px 24px}

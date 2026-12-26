@@ -52,11 +52,15 @@ def palette(arts, bg):
         p = rgbs[N.binary_erosion(a[..., 3] > 250, iterations=2)]; p = p[p @ [.3, .59, .11] > 72]; q = lab(p); c, l = kmeans2(q, 14, minit='++', seed=3)
         for i in range(14):
             m = l == i
-            if m.mean() > .008: cand.append((m.mean(), np.median(p[m], 0)))
+            if m.mean() <= .008: continue
+            col = np.median(p[m], 0); L, x, y = lab(col)
+            if np.hypot(x, y) < 16 and L < 66 and m.mean() < .1: continue   # 외곽선이 섞인 탁한 색은 뺀다
+            cand.append((m.mean(), col))
     for w, c in sorted(cand, key=lambda t: -t[0]):   # 많이 쓰인 색부터. 이미 넣은 색과 눈에 띄게 다를 때만
         d = np.linalg.norm(lab(c) - lab(np.array(got)), axis=1).min()
         if d > (11 if w > .05 else 17) and len(got) < 14: got.append(c)
     n0 = len(got); rest = [rgb(h) for h in BASIC]
+    if np.linalg.norm(lab(rest[0]) - lab(np.array(got)), axis=1).min() > 18: got.append(rest.pop(0))   # 빨강은 어느 그림에서나
     while len(got) < 16: d = [np.linalg.norm(lab(r) - lab(np.array(got)), axis=1).min() for r in rest]; got.append(rest.pop(int(np.argmax(d))))
     def key(c):   # 놓는 차례: 빨강 → 보라·분홍, 그다음 갈색·검정·회색·흰색
         L, a, b = lab(c); ch = np.hypot(a, b)
