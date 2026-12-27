@@ -5,7 +5,7 @@
 //  3) 옛 파일은 다 채운 뒤 버전마다 딱 한 번만 지운다 (옛 버전이 받는 중인 새 버전을 지우던 문제, 2026-12-26)
 // 이 파일은 common/build_games.py 가 만든다. 게임 파일만 바꿔 올리고 이 파일을 안 바꾸면 설치된 기기에는 안 보인다
 //  → 배포는 반드시 common/deploy_pages.sh 로.
-const VERSION = 'playground-bbb453f45c';
+const VERSION = 'playground-b5433fc42b';
 const CORE = 68;
 const FILES = {
  "games/index.html": "f6326b6e9653",
@@ -13,7 +13,7 @@ const FILES = {
  "shared/tk.js": "cde1eeff22b4",
  "shared/frame.js": "3f9753a5ab6f",
  "shared/hangul.js": "907708ede0ef",
- "shared/life.js": "274b835849f8",
+ "shared/life.js": "637a64c9eae8",
  "shared/finale.js": "490d7abd87b4",
  "shared/music.js": "1abbd416ccf3",
  "shared/play.js": "db2d3feb38a1",

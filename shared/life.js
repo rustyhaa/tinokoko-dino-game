@@ -102,9 +102,8 @@ function bake(name, w, h, ax, ay, s) {
   if (hit >= 0) { const b = baked[hit]; if (hit) { baked.splice(hit, 1); baked.unshift(b); } return b; }
   const j = bakeSteps(name, w, h, ax, ay, s); if (!j) return null; j.steps.forEach(f => f()); return keep(j.b);
 }
-// 곧 나올 배경(절정 장면·그림책 바다)은 놀이 시작 1초 뒤부터 한가할 때 한 조각씩 미리 굽는다: 처음 나오는 순간 멈칫하지 않게 (12-27). 배경·위치는 finale.js 의 bg·ay, 각 게임의 drawBg 와 같아야 한다
+// 곧 나올 배경(절정 장면·그림책 바다)은 놀이 시작 1초 뒤부터 0.08초 간격으로 한 조각씩 미리 굽는다: 처음 나오는 순간 멈칫하지 않게 (12-27). 배경·위치는 finale.js 의 bg·ay, 각 게임의 drawBg 와 같아야 한다
 const NEXT = { bath: [['bg_sea', .5, .2]], boat: [['bg_sea', .5, .2]], shapes: [['bg_sky', .5, .6]], blow: [['bg_sky', .5, 0]], stars: [['bg_stars', .5, 0]], book: [['bg_sea', .5, .45], ['bg_pk_forest', .5, .6]], meet: [['bg_sea', .5, .45], ['bg_pk_forest', .5, .6]] }[location.pathname.split('/').slice(-2)[0]] || [];
-const idle = f => window.requestIdleCallback ? requestIdleCallback(f, { timeout: 1500 }) : setTimeout(f, 60);
 let warmT = 0; function warmSoon() { clearTimeout(warmT); if (NEXT.length) warmT = setTimeout(warm, 1000); }
 async function warm() {
   const w = TK.W, h = TK.H, s = bakeS(); if (w < 2) return;
@@ -112,9 +111,10 @@ async function warm() {
     const key = keyOf(name, w, h, ax, ay, s), have = () => baked.some(b => b.key === key); if (have()) continue;
     let j = null; for (let i = 0; i < 40 && !(j = bakeSteps(name, w, h, ax, ay, s)); i++) await new Promise(r => setTimeout(r, 250)); if (!j) continue;   // 그림을 받는 중이면 기다림
     try { await j.b.f.im.decode(); } catch (e) {}
-    for (const f of j.steps) { await new Promise(r => idle(r)); if (w !== TK.W || h !== TK.H || s !== bakeS()) return warmSoon(); f(); }
+    for (const f of j.steps) { await new Promise(r => setTimeout(r, 80)); if (w !== TK.W || h !== TK.H || s !== bakeS()) return warmSoon(); f(); }
     if (!have()) { baked.push(j.b); if (baked.length > KEEP) baked.splice(KEEP - 1, 1); }
   }
+  L.warmed = true;
 }
 warmSoon(); addEventListener('tkq', warmSoon); addEventListener('resize', warmSoon);
 

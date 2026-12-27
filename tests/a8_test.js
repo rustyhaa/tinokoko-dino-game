@@ -29,7 +29,7 @@ const { chromium } = require('playwright'), { serve, games } = require('./_kit')
   }
   // 놀이 중 멈칫: 화면이 당겨지는 동안 배경을 다시 굽지 않고, 다음 배경은 미리 구워 둔다 (12-27: 칭찬 장면마다 매 장면 새로 구워 0.15초씩 멈췄다)
   for (const [g, name, ax, ay] of [['shapes', 'bg_sky', .5, .6], ['book', 'bg_sea', .5, .45]]) {
-    const c = await b.newContext({ viewport: { width: 893, height: 533 }, deviceScaleFactor: 1.5, serviceWorkers: 'block' }), p = await c.newPage(); await p.goto(`${B}${g}/?q=2`); await p.waitForFunction(() => LIFE.bakes >= 2, null, { timeout: 15000 }).catch(() => {}); await p.waitForTimeout(1500);
+    const c = await b.newContext({ viewport: { width: 893, height: 533 }, deviceScaleFactor: 1.5, serviceWorkers: 'block' }), p = await c.newPage(); await p.goto(`${B}${g}/?q=2`); await p.waitForFunction(() => LIFE.warmed, null, { timeout: 15000 }).catch(() => {}); await p.waitForTimeout(300);
     const r = await p.evaluate(([name, ax, ay]) => { const n = LIFE.bakes, x = document.querySelector('canvas').getContext('2d'); for (let i = 0; i < 20; i++) { x.save(); x.scale(1 + i * .01, 1 + i * .01); H.drawBg(x, name, 0, 0, TK.W, TK.H, ax, ay); x.restore(); } return { 미리: n, 뒤: LIFE.bakes }; }, [name, ax, ay]); ok(`배경 다시 굽지 않음 ${g}`, r.미리 >= 2 && r.뒤 === r.미리, r); await c.close();
   }
   // 새 버전 단추: 설정을 열면 바로 보이고, 인터넷이 없으면 말해 주고, 누르면 다시 열려 '가장 새 버전'이라고 나온다. 화면이 열리기 전에 새 판으로 바뀌었어도 톱니에 점이 켜진다
