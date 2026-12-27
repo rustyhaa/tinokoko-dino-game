@@ -122,6 +122,7 @@
   /* 새 버전 (12-27 사용자: 알림 띠 대신 늘 있는 단추로). 새 판이 있으면 톱니에 주황 점, 바꾸기는 설정 맨 위 단추로 */
   #gear{position:relative}#gear.new::after{content:'';position:absolute;right:2px;top:2px;width:18px;height:18px;border-radius:50%;background:var(--accent);border:3px solid #fff}
   #updBtn{min-height:56px;padding:0 22px;font-size:18px;background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}#updBtn:disabled{opacity:.6}
+  #newver{position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:9;border-radius:999px;padding:12px 22px;background:var(--accent);color:var(--accent-ink);font-weight:700;pointer-events:none;box-shadow:0 4px 14px rgba(0,0,0,.18)}
   .sheet-body{padding-bottom:80px}@media (max-height:640px){#grid{padding-bottom:64px}}   /* 높이를 크게 알려 주는 태블릿에서도 맨 아래까지 밀어 올려 볼 수 있게 */
 </style>
 </head>
@@ -172,6 +173,7 @@
     <b>새 버전</b>
     <button class="btn" type="button" id="updBtn">새 버전 확인하기</button>
     <p class="note" id="updState" aria-live="polite">누르면 새 버전이 있는지 보고, 있으면 바로 바꿔요. 아이들 그림과 설정은 그대로 남아요.</p>
+    <p class="note" id="verNow"></p>
   </div>
 
   <div class="panel">
@@ -490,6 +492,13 @@ if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
     updBtn.textContent = '여는 중…'; again();
   });
   try { if (sessionStorage.getItem('tk-upd')) { sessionStorage.removeItem('tk-upd'); addEventListener('DOMContentLoaded', () => { document.getElementById('gear').click(); say('✓ 지금 가장 새 버전이에요.'); }); } } catch (e) {}
+  // 지금 버전 번호(설정에 보임). 지난번과 다르면 잠깐 알려 준다: 조용히 바뀌면 바뀐 줄 몰랐다 (12-27)
+  SW.ready.then(r => { const ch = new MessageChannel(); ch.port1.onmessage = e => {
+    if (r.active !== SW.controller) return;   // 화면은 아직 옛 판
+    const v = String(e.data).slice(-4); document.getElementById('verNow').textContent = '지금 버전: ' + v;
+    let old = null; try { old = localStorage.getItem('tk-ver'); localStorage.setItem('tk-ver', v); } catch (e) {}
+    if (old && old !== v) { const n = document.createElement('div'); n.id = 'newver'; n.setAttribute('role', 'status'); n.textContent = '✓ 새 버전으로 바뀌었어요'; document.body.append(n); setTimeout(() => n.remove(), 6000); }
+  }; if (r.active) r.active.postMessage('version', [ch.port2]); }).catch(() => {});
   let had = !!window.__had;
   const changed = () => {
     fill(); if (!had) { had = true; return; } if (ready) return; ready = true;
