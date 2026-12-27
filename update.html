@@ -16,9 +16,11 @@ b.onclick = () => location.reload();
 (async () => {
   try {
     const root = new URL('./', location.href).href;
-    for (const f of ['sw.js', 'games/', 'games/index.html']) { const r = await fetch(root + f + (f === 'sw.js' ? '?x=' + Date.now() : ''), { cache: 'reload' }); if (!r.ok) throw 0; await r.text(); }   // 인터넷이 되는지 먼저 확인하고 나서 지운다
+    const get = async f => { const r = await fetch(root + f, { cache: 'reload' }); if (!r.ok) throw 0; await r.text(); };
+    await get('sw.js?x=' + Date.now());   // 인터넷이 되는지 먼저 확인하고 나서 지운다
     if ('serviceWorker' in navigator) for (const r of await navigator.serviceWorker.getRegistrations()) if (r.scope.startsWith(root)) await r.unregister();
     if (window.caches) for (const k of await caches.keys()) if (/^(playground|tkplay)-/.test(k)) await caches.delete(k);
+    for (const f of ['games/', 'shared/tk.js', 'shared/frame.js', 'shared/life.js', 'shared/hangul.js']) await get(f);   // 지운 다음에 받아야 옛 저장 파일이 끼어들지 않는다
     location.replace(root + 'games/');
   } catch (e) { t.textContent = '인터넷에 연결한 뒤 다시 눌러 주세요.'; b.hidden = false; }
 })();
