@@ -5,7 +5,7 @@
 //  3) 옛 파일은 다 채운 뒤 버전마다 딱 한 번만 지운다 (옛 버전이 받는 중인 새 버전을 지우던 문제, 2026-12-26)
 // 이 파일은 common/build_games.py 가 만든다. 게임 파일만 바꿔 올리고 이 파일을 안 바꾸면 설치된 기기에는 안 보인다
 //  → 배포는 반드시 common/deploy_pages.sh 로.
-const VERSION = 'playground-cf8b57011d';
+const VERSION = 'playground-9341fc32df';
 const CORE = 68;
 const FILES = {
  "games/index.html": "0edb75016ef6",
@@ -762,7 +762,9 @@ const fill = async paths => {
   await Promise.all(Array.from({ length: 8 }, async () => { while (todo.length) { let g = 0; try { g = await grab(s, old, todo.shift()); } catch (e) {} if (g < 1) worst = g === 0 || worst === 0 ? 0 : -1; } }));
   return worst;
 };
-let filling = null; const fillAll = () => filling = filling || fill(PATHS).finally(() => { filling = null; });
+// 받는 도중에 또 부르면(화면을 다시 엶) 끝난 뒤 못 받은 것만 한 바퀴 더: 앞에서 실패하고 지나간 파일이 빠진 채 끝나던 빈틈 (12-27)
+let filling = null, again = false;
+const fillAll = () => { if (filling) { again = true; return filling; } return filling = (async () => { let g; do { again = false; g = await fill(PATHS); } while (again && g < 1); return g; })().finally(() => { filling = null; }); };
 const tidy = async () => {
   const s = await caches.open(STORE); if (self.registration.installing || self.registration.waiting || await s.match(MARK)) return;
   const keep = new Set(PATHS.map(key)); for (const r of await s.keys()) if (!keep.has(r.url)) await s.delete(r);
