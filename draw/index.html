@@ -38,6 +38,7 @@
   .group{display:flex;align-items:center;gap:8px;flex:none}.spacer{flex:1}
   button{font:inherit;color:inherit;border:3px solid #EBD9B4;background:#fff;padding:0;cursor:pointer;touch-action:manipulation;transition:transform .1s,border-color .12s,background .12s;display:grid;place-items:center;flex:none;width:var(--u);height:var(--u);border-radius:50%;font-size:calc(var(--u)*.5);line-height:1;-webkit-user-drag:none}
   button:active{transform:scale(.9)}button:disabled{opacity:.35}button:focus-visible{outline:3px solid var(--on);outline-offset:2px}
+  button svg{width:74%;height:74%;pointer-events:none}
   button img{width:78%;height:78%;object-fit:contain;pointer-events:none}
   .tool[aria-pressed=true]{border-color:var(--on);background:#FFE9CC;transform:scale(1.1)}
   #size i{display:block;border-radius:50%;background:var(--ink)}
@@ -66,6 +67,7 @@
   <div id="toolbar">
     <div class="group" role="group" aria-label="도구">
       <button class="tool" type="button" data-tool="pen" aria-label="펜">✏️</button>
+      <button class="tool" type="button" data-tool="fill" aria-label="페인트"><svg viewBox="0 0 24 24" fill="none" stroke="#5A4636" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M8.4 3.2 10.6 5.4" /><path d="M3.6 12.2 10.6 5.2l7.4 7.4-6.6 6.6a2 2 0 0 1-2.8 0l-5-5a1.4 1.4 0 0 1 0-2z" fill="#fff"/><path id="drop" d="M3.8 12.8h14l-6.4 6.4a2 2 0 0 1-2.8 0l-5-5a1 1 0 0 1 .2-1.4zM20.3 14.6c1.2 1.9 1.7 3 1.7 3.9a1.7 1.7 0 0 1-3.4 0c0-.9.5-2 1.7-3.9z"/></svg></button>
       <button class="tool" type="button" data-tool="rainbow" aria-label="무지개 펜">🌈</button>
       <button class="tool" type="button" data-tool="star" aria-label="별 펜">⭐</button>
       <button class="tool" type="button" data-tool="stamp" aria-label="친구 도장"><img alt="" src="../voyage/img/tino_cheer.webp"></button>

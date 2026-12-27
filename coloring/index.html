@@ -93,7 +93,7 @@
   }
   /* 원본: 색 있는 완성 그림을 늘 옆에 띄워 보면서 칠한다 (12-26). 가로 화면은 색 위쪽, 세로 화면은 그림 위쪽 빈자리 */
   :root { --side: clamp(212px, calc(100vw - 100vh - 110px), 340px); --ref: clamp(84px, calc(100vh - 100vw - 250px), 300px); }
-  #ref { grid-area: ref; justify-self: center; align-self: center; height: 100%; aspect-ratio: 1; border-radius: 14px; box-shadow: 0 0 0 1px rgba(40,32,28,.08); pointer-events: none; }
+  #ref { grid-area: ref; justify-self: center; align-self: center; height: 100%; aspect-ratio: 1; border-radius: 14px; box-shadow: 0 0 0 1px rgba(40,32,28,.08); cursor: pointer; touch-action: none; -webkit-user-drag: none; }
   @media (orientation: landscape) { #ref { height: auto; width: min(100%, calc(100vh - 4 * var(--sw) - 62px)); } }
   #wrap { grid-area: board; min-width: 0; min-height: 0; display: grid; place-items: center; }
   #board { position: relative; background: #fff; border-radius: 14px; overflow: hidden; box-shadow: 0 0 0 1px rgba(40,32,28,.08); touch-action: none; }
@@ -193,31 +193,8 @@
     ...['dance', 'sit', 'fingerheart', 'run', 'clap', 'proud', 'thumbsup', 'present'].map(id => ({ id, src: 'pages/' + id + '.png', label: 'Tino and Coco ' + id })),   // 티노·코코 그림에서 색만 뺀 것
     ...['trex', 'trike', 'dolphin', 'spino', 'narwhal', 'amarga', 'beluga', 'ptera', 'sperm', 'iguano', 'plesio', 'jelly'].map(id => ({ id, src: 'pages/' + id + '.png', label: id })),   // 공룡·고래 친구 (make_pages.py)
   ];
-// 그림마다 원본에 실제로 있는 색 + 기본 색 = 16색 (12-26 사용자: "적어도 원본에 있는 색깔은 나와야"). make_pages.py 가 적는다
-  const PAL = /*PAL*/{"dance": ["#F2665A", "#F9BAAA", "#E58845", "#F6AF7A", "#F5D798", "#F9D671", "#FFD84D", "#95D588", "#ADE0F5", "#678EAC", "#9DC1E2", "#4674A2", "#A274DC", "#3D3A3A", "#E6D7C8", "#FFFFFF"],
-    "sit": ["#F2665A", "#F8BAAD", "#E68B46", "#F4AD7A", "#BA9655", "#F8D572", "#FFEDAF", "#7BA061", "#ADE0F5", "#709EC2", "#A1C4E3", "#4472A1", "#A274DC", "#3D3A3A", "#DAD7D1", "#FFFFFF"],
-    "fingerheart": ["#F2665A", "#F8B6A6", "#F4AE79", "#89693D", "#F4D799", "#F8D570", "#FFD84D", "#95D588", "#ADE0F5", "#6089AA", "#9ABFE0", "#366899", "#A274DC", "#FF94B8", "#3D3A3A", "#FFFFFF"],
-    "run": ["#F2665A", "#F8B9AA", "#EDAF6F", "#8D6A3D", "#ECBC57", "#F4D496", "#F8D675", "#FFD84D", "#95D588", "#ADE0F5", "#A2C5E3", "#729EC4", "#4773A3", "#A274DC", "#3D3A3A", "#FFFFFF"],
-    "clap": ["#F2665A", "#F9B9AA", "#E38342", "#F4AE7C", "#6A5A42", "#F8D775", "#FFD84D", "#95D588", "#ADE0F5", "#A2C4E0", "#6088AA", "#4372A3", "#A274DC", "#3D3A3A", "#D9D6D2", "#FFFFFF"],
-    "proud": ["#F2665A", "#F9BEB1", "#E17F3D", "#F5AE7B", "#8B6D40", "#F8D675", "#FFD84D", "#95D588", "#ADE0F5", "#A1C4E2", "#648BAB", "#4471A0", "#A274DC", "#3D3A3A", "#CDCBC8", "#FFFFFF"],
-    "thumbsup": ["#F2665A", "#F8B9A8", "#E78E48", "#F5B17E", "#F8D56F", "#FFD84D", "#95D588", "#ADE0F5", "#9BC0E0", "#6189AA", "#4372A2", "#A274DC", "#FF94B8", "#3D3A3A", "#E4D6C5", "#FFFFFF"],
-    "present": ["#F2665A", "#F9BCAF", "#E48747", "#F6AC7C", "#A5894E", "#F8D672", "#FFEDAF", "#79A361", "#ADE0F5", "#9BC0E1", "#668DAE", "#3A6C9E", "#A274DC", "#3D3A3A", "#DFD2C5", "#FFFFFF"],
-    "hello": ["#F2665A", "#F9BAAB", "#E58944", "#F6AE7A", "#F2D697", "#F9D56E", "#FFD84D", "#95D588", "#ADE0F5", "#628AAA", "#9ABFE1", "#4373A3", "#A274DC", "#3D3A3A", "#E3D7C9", "#FFFFFF"],
-    "yay": ["#F2665A", "#F9BAAC", "#F4AB7D", "#B09053", "#F8D673", "#FFD84D", "#7AA061", "#95D588", "#ADE0F5", "#9FC3E2", "#688EAE", "#4876A6", "#A274DC", "#3D3A3A", "#DBD7D3", "#FFFFFF"],
-    "tino": ["#F2665A", "#E07D39", "#F5B07C", "#916E3F", "#F4D495", "#F9D570", "#FFD84D", "#7BA462", "#95D588", "#ADE0F5", "#668CAB", "#3A78D6", "#A274DC", "#FF94B8", "#3D3A3A", "#FFFFFF"],
-    "coco": ["#F2665A", "#F8BDAE", "#FF9F43", "#A57A52", "#FFD84D", "#FFEDAF", "#7BCB6A", "#ADE0F5", "#729EC3", "#9CC0E1", "#4171A2", "#A274DC", "#FF94B8", "#3D3A3A", "#B4AEAA", "#FFFFFF"],
-    "trex": ["#F2665A", "#E79F8B", "#FF9F43", "#E8C995", "#8A7549", "#FFD84D", "#B0A068", "#95D588", "#ADE0F5", "#5BC0EB", "#3A78D6", "#A274DC", "#FF94B8", "#3D3A3A", "#BBB2A6", "#FFFFFF"],
-    "trike": ["#F2665A", "#DD9760", "#7A5231", "#FF9F43", "#F2B97B", "#F0D1AF", "#FFD84D", "#95D588", "#ADE0F5", "#5BC0EB", "#3A78D6", "#A274DC", "#FF94B8", "#3D3A3A", "#F4E6D3", "#FFFFFF"],
-    "spino": ["#CB6044", "#E87F60", "#AF6A55", "#745547", "#E2AB83", "#FF9F43", "#F4CD9D", "#FFD84D", "#95D588", "#ADE0F5", "#5BC0EB", "#3A78D6", "#A274DC", "#FF94B8", "#3D3A3A", "#FFFFFF"],
-    "iguano": ["#F2665A", "#F9A496", "#FF9F43", "#FFD84D", "#C5B580", "#FCEEBC", "#5F5A29", "#CFD45E", "#97B15D", "#95D588", "#ADE0F5", "#3A78D6", "#A274DC", "#3D3A3A", "#ADA593", "#FFFFFF"],
-    "amarga": ["#F2665A", "#FF9F43", "#A57A52", "#FFD84D", "#7BCB6A", "#95D588", "#ADE0F5", "#5BC0EB", "#3A78D6", "#A274DC", "#C9AECD", "#FF94B8", "#3D3A3A", "#A9B4BE", "#DEC4D1", "#FFFFFF"],
-    "ptera": ["#F2665A", "#FF9F43", "#A57A52", "#FFD84D", "#7BCB6A", "#95D588", "#ADE0F5", "#5BC0EB", "#3A78D6", "#A274DC", "#FF94B8", "#3D3A3A", "#B9A5B8", "#A9B4BE", "#D0C4CD", "#FFFFFF"],
-    "plesio": ["#F2665A", "#FF9F43", "#A57A52", "#FFD84D", "#FFEDAF", "#7BCB6A", "#90D5D9", "#ADE0F5", "#5BC0EB", "#3A78D6", "#A274DC", "#FF94B8", "#3D3A3A", "#A9B4BE", "#B8B5AA", "#FFFFFF"],
-    "narwhal": ["#E1AEA7", "#F2665A", "#FF9F43", "#A57A52", "#E3D0B3", "#FFD84D", "#FFEDAF", "#7BCB6A", "#ADE0F5", "#3A78D6", "#A274DC", "#FF94B8", "#3D3A3A", "#95AAB7", "#B3C8D4", "#FFFFFF"],
-    "beluga": ["#EDB3AB", "#F2665A", "#FF9F43", "#A57A52", "#FFD84D", "#FFEDAF", "#7BCB6A", "#ADE0F5", "#5BC0EB", "#3A78D6", "#A274DC", "#FF94B8", "#3D3A3A", "#A9B4BE", "#C8CED7", "#FFFFFF"],
-    "sperm": ["#F2665A", "#FF9F43", "#A57A52", "#FFD84D", "#FFEDAF", "#7BCB6A", "#ADE0F5", "#5BC0EB", "#3A78D6", "#A274DC", "#FF94B8", "#3D3A3A", "#3D3A3A", "#99A3A8", "#A9B4BE", "#FFFFFF"],
-    "dolphin": ["#F2665A", "#FF9F43", "#A57A52", "#FFD84D", "#FFEDAF", "#7BCB6A", "#ADE0F5", "#5BC0EB", "#94B2C6", "#6D8BA7", "#3A78D6", "#A274DC", "#FF94B8", "#3D3A3A", "#CFE1E9", "#FFFFFF"],
-    "jelly": ["#F2665A", "#FF9F43", "#A57A52", "#FFD84D", "#7BCB6A", "#ADE0F5", "#5BC0EB", "#3A78D6", "#A274DC", "#BDA5CD", "#E0C7E8", "#ECA3AA", "#3D3A3A", "#BDB4B9", "#EEDFF1", "#FFFFFF"]}/*END*/;
+// 물감 16색: 모든 그림이 같다 (make_pages.py 의 PAINT 가 적는다). 원본에만 있는 색은 원본을 짚어 고른다
+  const PAINT = /*PAINT*/['#EF4338', '#FF8F2B', '#FFD23C', '#B9D84C', '#3DB54A', '#92CFFA', '#2E6BE0', '#4A78A6', '#8B52D6', '#CDB2EC', '#FF86B6', '#9B5E33', '#A79C50', '#2E2E32', '#A0AAB5', '#FFFFFF']/*END*/;
   const PEN_W = 30, UNDO_MAX = 10, KEY = 'tinococo-coloring:';
 
   const $ = (s) => document.querySelector(s);
@@ -228,7 +205,7 @@
   const pctx = paint.getContext('2d', { willReadFrequently: true });
   const lctx = lines.getContext('2d', { willReadFrequently: true });
 
-  let page = null, tool = 'fill', color = '#FFD84D';
+  let page = null, tool = 'fill', color = '#FFD23C';
   let wall = null;            // 1 = 선(칠이 못 넘는 곳)
   let undoStack = [];
 
@@ -253,10 +230,7 @@
 
   // ---------- 색 · 도구 ----------
   const colorBox = $('#colors');
-  function showColors() {   // 쓰던 색이 없으면 가장 많이 쓰는 배경색(하늘)으로 시작
-  colorBox.textContent = '';
-  if (!PAL[page.id].includes(color)) color = '#ADE0F5';
-  for (const c of PAL[page.id]) {
+    for (const c of PAINT) {
     const b = document.createElement('button');
     b.className = 'swatch'; b.style.background = c; b.setAttribute('aria-label', 'Color');
     b.setAttribute('aria-pressed', c === color ? 'true' : 'false');
@@ -264,13 +238,23 @@
       color = c;
       for (const x of colorBox.children) x.setAttribute('aria-pressed', x === b ? 'true' : 'false');
       if (tool === 'eraser') setTool('fill');
-      tintTools(); blip(520);
+      $('#ref').style.boxShadow = ''; tintTools(); blip(520);
     });
     colorBox.appendChild(b);
   }
-  tintTools();
-  }
   function tintTools() { document.querySelectorAll('.tool .dot').forEach(d => d.style.color = color); }
+  // 원본을 짚으면 그 자리의 색 그대로 칠할 수 있다: "이 파란색"
+  const refC = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+  $('#ref').addEventListener('pointerdown', (e) => {
+    const im = $('#ref'), r = im.getBoundingClientRect(); if (!im.naturalWidth) return; e.preventDefault();
+    const n = 13, x = Math.round((e.clientX - r.left) / r.width * im.naturalWidth) - 6, y = Math.round((e.clientY - r.top) / r.height * im.naturalHeight) - 6; refC.clearRect(0, 0, n, n); refC.drawImage(im, x, y, n, n, 0, 0, n, n);
+    const d = refC.getImageData(0, 0, n, n).data, all = []; for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 200) all.push([d[i], d[i + 1], d[i + 2]]);
+    const lit = all.filter(p => .3 * p[0] + .59 * p[1] + .11 * p[2] > 74), use = lit.length > all.length * .3 ? lit : all; if (!use.length) return;   // 검은 외곽선은 빼되, 검은 몸을 짚으면 검정
+    let best = [], most = 0; for (const p of use) { const near = use.filter(q => Math.abs(p[0] - q[0]) + Math.abs(p[1] - q[1]) + Math.abs(p[2] - q[2]) < 40); if (near.length > most) { most = near.length; best = near; } }   // 짚은 자리에서 가장 넓은 색
+    color = '#' + [0, 1, 2].map(k => Math.round(best.reduce((a, p) => a + p[k], 0) / best.length).toString(16).padStart(2, '0')).join('').toUpperCase();
+    for (const b of colorBox.children) b.setAttribute('aria-pressed', 'false');
+    im.style.boxShadow = `0 0 0 2px var(--ink), 0 0 0 7px ${color}`; if (tool === 'eraser') setTool('fill'); tintTools(); blip(520);
+  });
   function setTool(t) {
     tool = t;
     document.querySelectorAll('.tool[data-tool]').forEach(b => b.setAttribute('aria-pressed', b.dataset.tool === t ? 'true' : 'false'));
@@ -279,7 +263,7 @@
 
   // ---------- 페이지 열기 ----------
   function openPage(p) {
-    page = p; undoStack = []; updateUndo(); showColors();
+    page = p; undoStack = []; updateUndo();
     const img = new Image();
     img.onload = () => {
       lctx.clearRect(0, 0, S, S); lctx.drawImage(img, 0, 0, S, S);
