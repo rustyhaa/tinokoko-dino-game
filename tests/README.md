@@ -1,6 +1,6 @@
 # 자동 확인 스크립트 (Playwright, 저장소에 있는 Chromium 사용)
 
-전부 돌리기: `node tests/run_all.js` (3조각씩 동시에, 약 6분). 일부만: `node tests/run_all.js sleep meet`.
+전부 돌리기: `node tests/run_all.js` (3조각씩 동시에, 약 8분). 일부만: `node tests/run_all.js sleep meet`. 바뀐 것만: `node tests/run_all.js changed` (배포 전에는 전부 돌린다).
 저장소 위치와 서버는 `_kit.js` 가 알아서 처리한다(따로 서버를 띄울 필요 없음). 실패가 있으면 종료 코드 1. 스크린샷은 `tests/shots/`(git 제외).
 
 | 파일 | 확인 내용 | 서버 |

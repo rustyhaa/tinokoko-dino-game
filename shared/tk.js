@@ -36,11 +36,14 @@ function camera(dt) {
   const a = shakeV * shakeV * 9 * TK.U, z = 1 + punchV + a * 2.4 / TK.W, x = Math.sin(TK.T * 61) * a, y = Math.cos(TK.T * 53) * a;   // 흔들려도 가장자리가 비지 않게 그만큼 확대
   ctx.translate(TK.W / 2 + x, TK.H / 2 + y); ctx.scale(z, z); ctx.translate(-TK.W / 2, -TK.H / 2);
 }
-function resize() {
-  const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  TK.W = innerWidth; TK.H = innerHeight;
+function backing() {   // 캔버스 해상도만 (놀이 자리 TK.W·H 는 안 바뀜)
+  const dpr = window.LIFE && LIFE.dpr ? LIFE.dpr() : Math.min(window.devicePixelRatio || 1, 2);
   cv.width = Math.round(TK.W * dpr); cv.height = Math.round(TK.H * dpr);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+addEventListener('tkq', () => { if (game) backing(); });
+function resize() {
+  TK.W = innerWidth; TK.H = innerHeight; backing();
   TK.U = Math.min(TK.W, TK.H) / 700;
   if (game && game.resize) game.resize();
 }

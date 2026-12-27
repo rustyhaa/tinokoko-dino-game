@@ -80,6 +80,7 @@
   @media (max-width:700px){#bubble{display:none}.top{height:112px;gap:10px;padding-left:14px;padding-right:14px}#grid{top:112px;padding-left:14px;padding-right:14px;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:140px;gap:14px 12px}.twin,.twin img{height:84px}.twins{height:86px}.l1{font-size:42px}.l2{font-size:23px}
     .card span{font-size:16px;padding:5px 11px 6px}#gear{width:54px;height:54px}}
   @media (max-width:440px){.twin,.twin img{height:68px}.twins{height:70px}.l1{font-size:34px}.l2{font-size:18.5px}.top{gap:6px}#grid{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:146px}}
+  .lite .card img{animation:none}   /* 느린 기기: 카드 그림 17장이 늘 움직이는 것만 멈춘다 */
   @media (prefers-reduced-motion:reduce){.card,.card img,.twin img,h1 i{animation:none}}
 
   /* 설정: 오른쪽에서 열리는 판. 아이에게 필요 없는 것은 전부 여기 */
@@ -583,8 +584,8 @@ if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
   const q = new URLSearchParams(location.search).get('time'), hr = new Date().getHours(), time = q || (hr >= 19 || hr < 6 ? 'night' : hr >= 17 ? 'dusk' : 'day');
   const BGN = time === 'night' ? 'bg_pk_night' : 'bg_sky';
   let W = 0, HH = 0, hillY = 128, last = 0, t = 0;
-  function size() { W = innerWidth; HH = innerHeight; const d = Math.min(devicePixelRatio || 1, 1.25); cv.width = W * d; cv.height = HH * d; c.setTransform(d, 0, 0, d, 0, 0); hillY = document.querySelector('.top').offsetHeight - 10; last = 0; }
-  addEventListener('resize', size); size();
+  function size() { W = innerWidth; HH = innerHeight; const d = Math.min(devicePixelRatio || 1, window.LIFE && LIFE.q < 2 ? 1 : 1.25); cv.width = W * d; cv.height = HH * d; c.setTransform(d, 0, 0, d, 0, 0); hillY = document.querySelector('.top').offsetHeight - 10; last = 0; }
+  addEventListener('resize', size); addEventListener('tkq', size); size();
   // 걷는 친구들: [그림, 원래 오른쪽을 보는가, 키]
   const WALK = [['브라키오사우루스', 1, 1.25], ['스테고사우루스', 0, .8], ['디플로도쿠스', 1, .95], ['트리케라톱스', 0, .85], ['티라노사우루스', 1, 1], ['파라사우롤로푸스', 1, .95], ['안킬로사우루스', 0, .75], ['벨로키랍토르', 1, .7]];
   const from = Math.floor(Math.random() * WALK.length), SKY = [['프테라노돈', 0], ['케찰코아틀루스', 1]];

@@ -71,11 +71,14 @@ const rgba = (c, a) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
 
 // ---------- 화면 ----------
 let W, H, U;
-function resize() {
-  const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  W = innerWidth; H = innerHeight;
+function backing() {   // 캔버스 해상도만 (느린 기기는 life.js 가 낮춤)
+  const dpr = window.LIFE && LIFE.dpr ? LIFE.dpr() : Math.min(window.devicePixelRatio || 1, 2);
   cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+addEventListener('tkq', () => { if (W) backing(); });
+function resize() {
+  W = innerWidth; H = innerHeight; backing();
   U = Math.min(W, H) / 700;
   layout();
 }

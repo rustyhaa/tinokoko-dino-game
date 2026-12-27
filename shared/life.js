@@ -15,15 +15,19 @@ L.calm = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').
 const mk = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c; };
 
 // ---------- 화질 자동 조절 ----------
+// 해상도도 같이 낮춘다 (12-27): 느린 기기는 계산보다 화면 가득 칠하는 데 시간을 쓴다. 단계가 내려가면 'tkq' 를 알리고, 게임은 캔버스 해상도만 다시 맞춘다(놀이 자리는 그대로)
+L.dpr = () => Math.min(devicePixelRatio || 1, [1, 1.25, 2][Math.max(0, Math.min(2, L.q))]);
+const lite = () => document.documentElement.classList.toggle('lite', L.q < 2);
 const forced = new URLSearchParams(location.search).get('q');
 L.q = forced !== null ? +forced : (() => { try { const v = sessionStorage.getItem('tk-q'); return v === null ? 2 : +v; } catch (e) { return 2; } })();
+lite();
 {
   let last = 0, sum = 0, n = 0, slow = 0;
   const watch = t => {
     const d = t - last; last = t;
     if (d > 0 && d < 400 && t > 2500) { sum += d; n++; }   // 여는 동안·화면을 떠난 동안은 세지 않음
     if (sum >= 1200) { const a = sum / n; slow = a > 25 ? slow + (a > 45 ? 2 : 1) : 0; sum = n = 0;   // 1.2초 평균이 초당 40장 아래로 두 번 이어지면(22장 아래면 바로) 한 단계 가볍게
-      if (slow >= 2 && L.q > 0 && forced === null) { L.q = a > 70 ? 0 : L.q - 1; slow = 0; try { sessionStorage.setItem('tk-q', L.q); } catch (e) {} } }
+      if (slow >= 2 && L.q > 0 && forced === null) { L.q = a > 70 ? 0 : L.q - 1; slow = 0; try { sessionStorage.setItem('tk-q', L.q); } catch (e) {} lite(); dispatchEvent(new Event('tkq')); } }
     requestAnimationFrame(watch);
   };
   requestAnimationFrame(watch);

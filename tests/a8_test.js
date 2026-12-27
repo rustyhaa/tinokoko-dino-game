@@ -15,6 +15,13 @@ const { chromium } = require('playwright'), { serve, games } = require('./_kit')
     }
   }));
   // 실기기 고장 재현: 브라우저가 높이를 실제(533)보다 51 크게 알려 줄 때도 맨 아랫줄이 보이는 화면 안에
+  // 느린 기기: 화질 단계가 내려가면 캔버스 해상도만 낮아지고 놀이 자리는 그대로. 꾸밈이 없는 날엔 덧그림판을 숨긴다
+  for (const g of ['band', 'peekaboo', 'rainbow-bubbles']) {
+    const c = await b.newContext({ viewport: { width: 893, height: 533 }, deviceScaleFactor: 1.5, hasTouch: true, serviceWorkers: 'block' }), p = await c.newPage(), errs = []; p.on('pageerror', e => errs.push(String(e))); await p.goto(`${B}${g}/?date=2026-07-01`); await p.waitForTimeout(1200);
+    const r = await p.evaluate(async () => { const cv = [...document.querySelectorAll('canvas')].find(c => c.id !== 'tkfx'), at = window.TK ? [TK.W, TK.H, TK.U].join() : '', box = () => [cv.offsetWidth, cv.offsetHeight].join(), a = [cv.width, box()]; LIFE.q = 0; dispatchEvent(new Event('tkq')); await new Promise(r => setTimeout(r, 300)); return { before: a[0], after: cv.width, same: a[1] === box() && at === (window.TK ? [TK.W, TK.H, TK.U].join() : '') }; });
+    ok(`느린 기기 ${g}: 해상도만 낮아짐`, r.before === 1340 && r.after === 893 && r.same && !errs.length, { r, errs });
+    if (g === 'band') ok('꾸밈 없는 날: 덧그림판 숨김', await p.waitForFunction(() => document.querySelector('#tkfx').style.display === 'none' && !window.__demoOn, null, { timeout: 12000 }).then(() => true).catch(() => false)); await c.close();
+  }
   for (const g of ['draw', 'coloring']) {
     const c = await b.newContext({ viewport: { width: 893, height: 584 }, screen: { width: 893, height: 533 }, deviceScaleFactor: 1.5, hasTouch: true, isMobile: true, serviceWorkers: 'block' }), p = await c.newPage(); await p.goto(`${B}${g}/`); await p.waitForTimeout(500); if (g === 'coloring') { await p.click('.card'); await p.waitForTimeout(400); }
     const low = await p.evaluate(() => Math.round(Math.max(...[...document.querySelectorAll('button')].filter(e => e.checkVisibility()).map(e => e.getBoundingClientRect().bottom)))); if (OUT) await p.screenshot({ path: `${OUT}/a8_tall_${g}.png` }); console.log(low <= 533 ? 'ok  ' : 'FAIL', g, '높이를 크게 알려 줘도 맨 아래 단추가', low, '/ 533'); if (low > 533) bad++; await c.close();
