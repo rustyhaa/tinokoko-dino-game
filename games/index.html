@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>티노코코 한글 놀이터</title>
+<script>if ('serviceWorker' in navigator) { window.__had = !!navigator.serviceWorker.controller; navigator.serviceWorker.addEventListener('controllerchange', () => { window.__swNew = true; }); }   /* 화면이 다 열리기 전에 새 버전으로 바뀌어도 놓치지 않게 맨 먼저 듣는다 */</script>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#7cc8f4">
 <meta name="mobile-web-app-capable" content="yes">
@@ -118,7 +119,8 @@
   .tip p{margin:0}
   .tip em{font-style:normal;font-weight:700;color:#b85e00}
   .sec{margin:10px 2px 0;font-size:.85rem;font-weight:700;color:var(--sub);letter-spacing:.04em}
-  #upd{position:fixed;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:9;max-width:calc(100% - 32px);
+  /* 새 버전 띠는 맨 위에: 아이들 태블릿은 화면 높이를 실제보다 50쯤 크게 알려 줘서 아래에 두면 잘려 누를 수 없었다 (12-27) */
+  #upd{position:fixed;left:50%;top:max(12px,env(safe-area-inset-top));transform:translateX(-50%);z-index:9;max-width:calc(100% - 32px);
     border:0;border-radius:999px;padding:12px 18px;font:inherit;font-weight:700;background:var(--accent);color:var(--accent-ink);box-shadow:0 4px 14px rgba(0,0,0,.18);cursor:pointer}
 </style>
 </head>
@@ -465,16 +467,17 @@ if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
   let touched = false, ready = false; addEventListener('pointerdown', () => { touched = true; }, true);
   document.addEventListener('visibilitychange', () => { if (document.hidden) { if (ready && calm()) location.reload(); } else { touched = false; look(); } });
   // 새 버전으로 바뀌면(처음 설치 말고): 아직 손대기 전이면 스스로 다시 열고, 쓰는 중이면 작은 띠. 스스로 여는 건 10분에 한 번만
-  let had = !!SW.controller;
-  SW.addEventListener('controllerchange', () => {
+  let had = !!window.__had;
+  const changed = () => {
     fill(); if (!had) { had = true; return; } if (ready) return; ready = true;
     let t = 0; try { t = +sessionStorage.getItem('tk-auto') || 0; } catch (e) {}
     if (!touched && calm() && Date.now() - t > 600000) { try { sessionStorage.setItem('tk-auto', Date.now()); } catch (e) {} location.reload(); return; }
     const b = document.createElement('button'); b.id = 'upd'; b.type = 'button';
     b.textContent = '새 버전이 준비됐어요 — 눌러서 다시 열기';
-    b.addEventListener('click', () => location.reload());
+    b.addEventListener('click', () => { b.textContent = '여는 중…'; location.reload(); });
     document.body.appendChild(b);
-  });
+  };
+  SW.addEventListener('controllerchange', changed); if (window.__swNew) changed();
 }
 </script>
 <script>
