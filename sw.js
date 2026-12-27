@@ -5,7 +5,7 @@
 //  3) 옛 파일은 다 채운 뒤 버전마다 딱 한 번만 지운다 (옛 버전이 받는 중인 새 버전을 지우던 문제, 2026-12-26)
 // 이 파일은 common/build_games.py 가 만든다. 게임 파일만 바꿔 올리고 이 파일을 안 바꾸면 설치된 기기에는 안 보인다
 //  → 배포는 반드시 common/deploy_pages.sh 로.
-const VERSION = 'playground-7e83d5c2f6';
+const VERSION = 'playground-9341fc32df';
 const CORE = 68;
 const FILES = {
  "games/index.html": "0edb75016ef6",
@@ -539,38 +539,54 @@ const FILES = {
  "meet/game.js": "bbfd70bf7684",
  "rainbow-bubbles/index.html": "b50201f07ca9",
  "peekaboo/index.html": "634bb4b702a1",
- "draw/index.html": "d0a0fb40e8ee",
- "draw/draw.js": "4b82bb65365b",
- "coloring/index.html": "1ac56c821706",
+ "draw/index.html": "0e8843b81315",
+ "draw/draw.js": "f9a29b0adeb4",
+ "coloring/index.html": "8c59dec70238",
  "coloring/icon.png": "b76432661342",
  "coloring/pages/amarga.png": "c37060e8f24e",
  "coloring/pages/beluga.png": "e60bc23a41f9",
+ "coloring/pages/clap.png": "cf61d0d9f671",
  "coloring/pages/coco.png": "0e4dd9443bad",
+ "coloring/pages/dance.png": "bf752667b64a",
  "coloring/pages/dolphin.png": "4cf748370181",
+ "coloring/pages/fingerheart.png": "1d7dfd4a3770",
  "coloring/pages/hello.png": "1815d99bab3a",
  "coloring/pages/iguano.png": "5b8d38d465f3",
  "coloring/pages/jelly.png": "22c76cc07803",
  "coloring/pages/narwhal.png": "19d253b73c4a",
  "coloring/pages/plesio.png": "51e3d4a45b0c",
+ "coloring/pages/present.png": "a7c6f7687406",
+ "coloring/pages/proud.png": "0c0636055744",
  "coloring/pages/ptera.png": "d8d4f94a3802",
+ "coloring/pages/run.png": "9fbfec4986a4",
+ "coloring/pages/sit.png": "c25f868277ad",
  "coloring/pages/sperm.png": "9a9e1d6d42d1",
  "coloring/pages/spino.png": "391bd01021c3",
+ "coloring/pages/thumbsup.png": "6c9bfb6bcd5e",
  "coloring/pages/tino.png": "f4236a72ce9b",
  "coloring/pages/trex.png": "3679dac7628c",
  "coloring/pages/trike.png": "5d8419907efe",
  "coloring/pages/yay.png": "32e71a087233",
  "coloring/refs/amarga.webp": "cf211ab8b63d",
  "coloring/refs/beluga.webp": "355e8f8ff865",
+ "coloring/refs/clap.webp": "f519a9079ccf",
  "coloring/refs/coco.webp": "b00bd26206a2",
+ "coloring/refs/dance.webp": "2cf27366d403",
  "coloring/refs/dolphin.webp": "703e51ac6929",
+ "coloring/refs/fingerheart.webp": "107146b774b6",
  "coloring/refs/hello.webp": "4667001c91c4",
  "coloring/refs/iguano.webp": "8f31281623e4",
  "coloring/refs/jelly.webp": "e2335e046ff1",
  "coloring/refs/narwhal.webp": "e8fe2170ce6c",
  "coloring/refs/plesio.webp": "da7159fae883",
+ "coloring/refs/present.webp": "d11bdc9563a6",
+ "coloring/refs/proud.webp": "488ecaca574c",
  "coloring/refs/ptera.webp": "ea5e2486554a",
+ "coloring/refs/run.webp": "7a91c750eb1d",
+ "coloring/refs/sit.webp": "e53dc3b186ba",
  "coloring/refs/sperm.webp": "39caf7754649",
  "coloring/refs/spino.webp": "17097276c869",
+ "coloring/refs/thumbsup.webp": "3ceb0c917335",
  "coloring/refs/tino.webp": "3ccb4fe7b9f7",
  "coloring/refs/trex.webp": "21d433e95551",
  "coloring/refs/trike.webp": "12b532e2bf60",
@@ -746,7 +762,9 @@ const fill = async paths => {
   await Promise.all(Array.from({ length: 8 }, async () => { while (todo.length) { let g = 0; try { g = await grab(s, old, todo.shift()); } catch (e) {} if (g < 1) worst = g === 0 || worst === 0 ? 0 : -1; } }));
   return worst;
 };
-let filling = null; const fillAll = () => filling = filling || fill(PATHS).finally(() => { filling = null; });
+// 받는 도중에 또 부르면(화면을 다시 엶) 끝난 뒤 못 받은 것만 한 바퀴 더: 앞에서 실패하고 지나간 파일이 빠진 채 끝나던 빈틈 (12-27)
+let filling = null, again = false;
+const fillAll = () => { if (filling) { again = true; return filling; } return filling = (async () => { let g; do { again = false; g = await fill(PATHS); } while (again && g < 1); return g; })().finally(() => { filling = null; }); };
 const tidy = async () => {
   const s = await caches.open(STORE); if (self.registration.installing || self.registration.waiting || await s.match(MARK)) return;
   const keep = new Set(PATHS.map(key)); for (const r of await s.keys()) if (!keep.has(r.url)) await s.delete(r);

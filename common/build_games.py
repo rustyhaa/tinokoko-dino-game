@@ -129,7 +129,9 @@ const fill = async paths => {
   await Promise.all(Array.from({ length: 8 }, async () => { while (todo.length) { let g = 0; try { g = await grab(s, old, todo.shift()); } catch (e) {} if (g < 1) worst = g === 0 || worst === 0 ? 0 : -1; } }));
   return worst;
 };
-let filling = null; const fillAll = () => filling = filling || fill(PATHS).finally(() => { filling = null; });
+// 받는 도중에 또 부르면(화면을 다시 엶) 끝난 뒤 못 받은 것만 한 바퀴 더: 앞에서 실패하고 지나간 파일이 빠진 채 끝나던 빈틈 (12-27)
+let filling = null, again = false;
+const fillAll = () => { if (filling) { again = true; return filling; } return filling = (async () => { let g; do { again = false; g = await fill(PATHS); } while (again && g < 1); return g; })().finally(() => { filling = null; }); };
 const tidy = async () => {
   const s = await caches.open(STORE); if (self.registration.installing || self.registration.waiting || await s.match(MARK)) return;
   const keep = new Set(PATHS.map(key)); for (const r of await s.keys()) if (!keep.has(r.url)) await s.delete(r);
