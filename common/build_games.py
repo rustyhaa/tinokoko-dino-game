@@ -144,7 +144,7 @@ self.addEventListener('install', e => {
 });
 self.addEventListener('activate', e => { e.waitUntil(self.clients.claim()); });
 // 화면(games/index.html, shared/frame.js)이 열릴 때마다 'fill' 을 보냄 → 빠진 파일 이어 받기(retry)
-self.addEventListener('message', e => { if (e.data === 'fill') e.waitUntil(fillAll().then(g => g === 1 && tidy())); });
+self.addEventListener('message', e => { if (e.data === 'version' && e.ports[0]) e.ports[0].postMessage(VERSION); if (e.data === 'fill') e.waitUntil(fillAll().then(g => g === 1 && tidy())); });
 self.addEventListener('fetch', e => {
   const req = e.request, u = new URL(req.url);
   if (req.method !== 'GET' || u.origin !== location.origin || !u.href.startsWith(SCOPE)) return;

@@ -5,10 +5,10 @@
 //  3) 옛 파일은 다 채운 뒤 버전마다 딱 한 번만 지운다 (옛 버전이 받는 중인 새 버전을 지우던 문제, 2026-12-26)
 // 이 파일은 common/build_games.py 가 만든다. 게임 파일만 바꿔 올리고 이 파일을 안 바꾸면 설치된 기기에는 안 보인다
 //  → 배포는 반드시 common/deploy_pages.sh 로.
-const VERSION = 'playground-b5433fc42b';
+const VERSION = 'playground-1494a00992';
 const CORE = 68;
 const FILES = {
- "games/index.html": "f6326b6e9653",
+ "games/index.html": "0fa1d1ca0048",
  "games/manifest.webmanifest": "491eb1ea7114",
  "shared/tk.js": "cde1eeff22b4",
  "shared/frame.js": "3f9753a5ab6f",
@@ -801,7 +801,7 @@ self.addEventListener('install', e => {
 });
 self.addEventListener('activate', e => { e.waitUntil(self.clients.claim()); });
 // 화면(games/index.html, shared/frame.js)이 열릴 때마다 'fill' 을 보냄 → 빠진 파일 이어 받기(retry)
-self.addEventListener('message', e => { if (e.data === 'fill') e.waitUntil(fillAll().then(g => g === 1 && tidy())); });
+self.addEventListener('message', e => { if (e.data === 'version' && e.ports[0]) e.ports[0].postMessage(VERSION); if (e.data === 'fill') e.waitUntil(fillAll().then(g => g === 1 && tidy())); });
 self.addEventListener('fetch', e => {
   const req = e.request, u = new URL(req.url);
   if (req.method !== 'GET' || u.origin !== location.origin || !u.href.startsWith(SCOPE)) return;
