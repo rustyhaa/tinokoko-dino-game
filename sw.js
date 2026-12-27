@@ -5,7 +5,7 @@
 //  3) 옛 파일은 다 채운 뒤 버전마다 딱 한 번만 지운다 (옛 버전이 받는 중인 새 버전을 지우던 문제, 2026-12-26)
 // 이 파일은 common/build_games.py 가 만든다. 게임 파일만 바꿔 올리고 이 파일을 안 바꾸면 설치된 기기에는 안 보인다
 //  → 배포는 반드시 common/deploy_pages.sh 로.
-const VERSION = 'playground-9341fc32df';
+const VERSION = 'playground-b77e8dbb0a';
 const CORE = 68;
 const FILES = {
  "games/index.html": "0edb75016ef6",
@@ -540,8 +540,8 @@ const FILES = {
  "rainbow-bubbles/index.html": "b50201f07ca9",
  "peekaboo/index.html": "634bb4b702a1",
  "draw/index.html": "0e8843b81315",
- "draw/draw.js": "f9a29b0adeb4",
- "coloring/index.html": "8c59dec70238",
+ "draw/draw.js": "8c6c1cc65955",
+ "coloring/index.html": "1534c36c9f4e",
  "coloring/icon.png": "b76432661342",
  "coloring/pages/amarga.png": "c37060e8f24e",
  "coloring/pages/beluga.png": "e60bc23a41f9",
@@ -591,6 +591,30 @@ const FILES = {
  "coloring/refs/trex.webp": "21d433e95551",
  "coloring/refs/trike.webp": "12b532e2bf60",
  "coloring/refs/yay.webp": "2189e48c7198",
+ "coloring/thumbs/amarga.webp": "853ce90117e3",
+ "coloring/thumbs/beluga.webp": "fdbb55db57b4",
+ "coloring/thumbs/clap.webp": "3dd7ee20f1fa",
+ "coloring/thumbs/coco.webp": "240012c5e196",
+ "coloring/thumbs/dance.webp": "23953bd5a90e",
+ "coloring/thumbs/dolphin.webp": "ab7c2a14c06e",
+ "coloring/thumbs/fingerheart.webp": "142e773438d4",
+ "coloring/thumbs/hello.webp": "2873288a7429",
+ "coloring/thumbs/iguano.webp": "26f2246467bc",
+ "coloring/thumbs/jelly.webp": "7e349f412f4f",
+ "coloring/thumbs/narwhal.webp": "8316e2b81810",
+ "coloring/thumbs/plesio.webp": "b45f41cefea6",
+ "coloring/thumbs/present.webp": "7b348b6152d3",
+ "coloring/thumbs/proud.webp": "c9def2ab480b",
+ "coloring/thumbs/ptera.webp": "698d6243497d",
+ "coloring/thumbs/run.webp": "bf3078042a4e",
+ "coloring/thumbs/sit.webp": "be8c06e7f68e",
+ "coloring/thumbs/sperm.webp": "0e136e48ca47",
+ "coloring/thumbs/spino.webp": "91458dd7307e",
+ "coloring/thumbs/thumbsup.webp": "af54851d024e",
+ "coloring/thumbs/tino.webp": "029e676726bd",
+ "coloring/thumbs/trex.webp": "c4b790e40690",
+ "coloring/thumbs/trike.webp": "3f0aa43f7cce",
+ "coloring/thumbs/yay.webp": "59dde892035b",
  "voyage/index.html": "185487c9b254",
  "voyage/boat.js": "1250cba330a9",
  "voyage/data.js": "c7d5c058ed25",

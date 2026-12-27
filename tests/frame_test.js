@@ -37,7 +37,7 @@ const waitFull = async p => { const t0 = Date.now(); while (Date.now() - t0 < 40
   }
   // 2) 집 버튼: 톡 방식으로 바뀌어 home_test.js 에서 따로 확인
   // 3) 잘 시간: 잠듦 → 게임 멈춤·입력 무시 → 해 버튼 1초 꾹으로 깨움
-  if (part('sleep')) for (const [dev, g] of GAMES.map((g, i) => [['ipadL', 'iphone14', 'galaxyTab'][i % 3], g])) {
+  for (const [dev, g] of GAMES.map((g, i) => [['ipadL', 'iphone14', 'galaxyTab'][i % 3], g]).filter((_, i) => part('sleep:' + i % 3))) {
     const { ctx, p } = await page(dev); const cdp = await ctx.newCDPSession(p);
     await p.goto(B + g + '/'); await p.evaluate(() => localStorage.setItem('tk-sleep', JSON.stringify({ min: 10, until: Date.now() - 1000 })));
     await p.reload(); await p.waitForTimeout(3500);

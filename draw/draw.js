@@ -67,7 +67,7 @@
   // ───── 페인트: 톡 한 곳을 둘러싼 선 안쪽을 칠한다. 결과는 색 조각 그림으로 기억한다(나중에 옆 선을 지워도 그대로)
   //  아이가 그린 동그라미는 끝이 잘 안 만난다 → 선을 잠깐 굵게 보고 채운 뒤(틈 약 16px 까지 막힘) 다시 선까지 넓힌다. 그 자리가 너무 좁으면 덜 굵게 다시
   function flood(px, py, color) {
-    const q = Math.min(1.25, 1100 / doc.w), W = Math.ceil(doc.w * q), H = Math.ceil(doc.h * q), c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d', { willReadFrequently: true });
+    const q = Math.min(1, 1000 / doc.w), W = Math.ceil(doc.w * q), H = Math.ceil(doc.h * q), c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d', { willReadFrequently: true });
     x.setTransform(q, 0, 0, q, 0, 0); for (const s of doc.strokes) drawStroke(x, s, 0); sheet(x, doc);
     const d = x.getImageData(0, 0, W, H).data, N = W * H, sx = Math.max(0, Math.min(W - 1, Math.round(px * q))), sy = Math.max(0, Math.min(H - 1, Math.round(py * q))); let at = sy * W + sx;
     const read = i => { const a = d[i * 4 + 3] / 255; return [d[i * 4] * a, d[i * 4 + 1] * a, d[i * 4 + 2] * a, d[i * 4 + 3]]; }, wallFrom = t => { const w = new Uint8Array(N); for (let i = 0, j = 0; i < N; i++, j += 4) { const a = d[j + 3] / 255; if (Math.abs(d[j] * a - t[0]) + Math.abs(d[j + 1] * a - t[1]) + Math.abs(d[j + 2] * a - t[2]) + Math.abs(d[j + 3] - t[3]) > 70) w[i] = 1; } return w; };
@@ -145,7 +145,7 @@
     state.tray = t || (state.tool === 'stamp' ? 'stamp' : 'color'); tray.textContent = '';
     if (state.tray === 'color') COLORS.forEach((c, i) => { const b = btn('swatch', '색깔 ' + (i + 1), () => { state.color = c; tint(); if (state.tool !== 'pen' && state.tool !== 'fill') setTool('pen'); else setTray(); tone(i % 8, .12); }); b.style.background = c; b.dataset.color = c; b.setAttribute('aria-pressed', c === state.color && (state.tool === 'pen' || state.tool === 'fill')); });
     if (state.tray === 'stamp') STAMPS.forEach((s, i) => { const b = btn('stamp', s[1] || '도장', () => { state.stamp = i; tray.querySelectorAll('.stamp').forEach((x, k) => x.setAttribute('aria-pressed', k === i)); $('[data-tool=stamp] img').src = s[0] + '.webp'; call(s[1]); }); const im = new Image(); im.src = s[0] + '.webp'; im.alt = ''; im.draggable = false; b.append(im); b.setAttribute('aria-pressed', i === state.stamp); img(s[0]); });
-    if (state.tray === 'paper') PAPERS.forEach((p, i) => { const b = btn('paper', '종이 ' + (i + 1), () => newPaper(p)); if (p) b.style.backgroundImage = `url(${P + p}.webp)`; if (i === 0) LINES.forEach(n => { const q = btn('paper sheet', '밑그림 ' + n, () => newPaper('line:' + n)); q.style.backgroundImage = `url(${G + n}.png)`; }); });
+    if (state.tray === 'paper') PAPERS.forEach((p, i) => { const b = btn('paper', '종이 ' + (i + 1), () => newPaper(p)); if (p) b.style.backgroundImage = `url(${P + p}.webp)`; if (i === 0) LINES.forEach(n => { const q = btn('paper sheet', '밑그림 ' + n, () => newPaper('line:' + n)); q.style.backgroundImage = `url(../coloring/thumbs/${n}.webp)`; }); });
   }
   const tint = () => { $('#drop').style.fill = state.color; };
   function setTool(t) { state.tool = t; document.querySelectorAll('.tool').forEach(b => b.setAttribute('aria-pressed', b.dataset.tool === t)); setTray(); }
