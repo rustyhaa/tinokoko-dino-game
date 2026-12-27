@@ -15,6 +15,7 @@ const { chromium } = require('playwright'), { serve, games } = require('./_kit')
     }
   }));
   // 실기기 고장 재현: 브라우저가 높이를 실제(533)보다 51 크게 알려 줄 때도 맨 아랫줄이 보이는 화면 안에
+  const ok = (name, good, d) => { console.log(good ? 'ok  ' : 'FAIL', name, good ? '' : JSON.stringify(d || '')); if (!good) bad++; };
   // 느린 기기: 화질 단계가 내려가면 캔버스 해상도만 낮아지고 놀이 자리는 그대로. 꾸밈이 없는 날엔 덧그림판을 숨긴다
   for (const g of ['band', 'peekaboo', 'rainbow-bubbles']) {
     const c = await b.newContext({ viewport: { width: 893, height: 533 }, deviceScaleFactor: 1.5, hasTouch: true, serviceWorkers: 'block' }), p = await c.newPage(), errs = []; p.on('pageerror', e => errs.push(String(e))); await p.goto(`${B}${g}/?date=2026-07-01`); await p.waitForTimeout(1200);
