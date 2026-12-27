@@ -24,14 +24,12 @@ const { serve, games: allGames, ok, end, OUT } = require('./_kit');
       await tapAt(5, cfg.viewport.height - 5); // audio unlock tap on empty sand
       const cdp = await ctx.newCDPSession(page);
       const before = await page.evaluate(() => __tk.pops);
-      const b = await page.evaluate(() => __tk.bubbles.filter(b => b.grow >= 1 && b.y > 110).slice(0, 3).map(b => ({ x: b.x, y: b.y })));
-      const pts = [{ x: 10, y: b[0].y }, ...b];
-      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [pts[0]] });
-      for (let i = 1; i < pts.length; i++) {
-        for (let k = 1; k <= 10; k++) {
-          const x = pts[i - 1].x + (pts[i].x - pts[i - 1].x) * k / 10, y = pts[i - 1].y + (pts[i].y - pts[i - 1].y) * k / 10;
-          await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y }] });
-        }
+      // 방울은 떠다니므로 옮길 때마다 지금 자리를 다시 재서 따라간다 (한 번만 재면 컴퓨터가 바쁠 때 빗나갔다)
+      const near = at => page.evaluate(at => { const L = __tk.bubbles.filter(b => b.grow >= 1 && b.y > 110).sort((a, b) => Math.hypot(a.x - at.x, a.y - at.y) - Math.hypot(b.x - at.x, b.y - at.y)); return L[0] ? { x: L[0].x, y: L[0].y } : null; }, at);
+      const at = { x: 10, y: cfg.viewport.height / 2 }; await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [at] });
+      for (let k = 0; k < 30; k++) {
+        const t = await near(at); if (t) { at.x += (t.x - at.x) * .4; at.y += (t.y - at.y) * .4; }
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [at] });
       }
       await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
       dragPops = (await page.evaluate(() => __tk.pops)) - before;
