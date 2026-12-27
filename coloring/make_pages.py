@@ -37,10 +37,6 @@ def ref(name, back, art, sea, extra=()):   # back: 배경 선(0~1), art: [(그�
     for f, x0, y0, x1, y1 in art:
         im = Image.open(os.path.join(R, f)).convert('RGBA'); im = im.crop(im.getbbox()).resize((round(x1 - x0), round(y1 - y0)), Image.LANCZOS); out.alpha_composite(im, (round(x0), round(y0)))
     os.makedirs(os.path.join(R, 'coloring', 'refs'), exist_ok=True); out.convert('RGB').resize((480, 480), Image.LANCZOS).save(os.path.join(R, 'coloring', 'refs', name + '.webp'), quality=82, method=6)
-# ---- 물감 16색: 모든 그림이 같은 색·같은 자리. 원본에만 있는 색은 팔레트에 늘리지 않고, 화면에서 원본을 짚어 그 색 그대로 고른다
-# 12-27: 원본에서 뽑은 색으로 팔레트를 채우면 탁한 남색이 파랑 자리에 와서 "이 파란색이 아니래". 반대로 원본(refs)을 물감에 맞춰 다시 칠하는 것도 안 된다(사용자가 되돌리라고 함)
-PAINT = ['#EF4338', '#FF8F2B', '#FFD23C', '#B9D84C', '#3DB54A', '#92CFFA', '#2E6BE0', '#4A78A6',
-         '#8B52D6', '#CDB2EC', '#FF86B6', '#9B5E33', '#A79C50', '#2E2E32', '#A0AAB5', '#FFFFFF']
 def wide(b):   # 땅 줄만 (발끝 조각은 뺀다)
     L, n = N.label(b > .1, np.ones((3, 3))); return np.where(np.isin(L, [i for i, s in enumerate(N.find_objects(L), 1) if s[1].stop - s[1].start > 900]), b, 0)
 # ---- 티노·코코 그림을 흰색으로 칠해 선만 남기기 (12-26 사용자 생각). 코코는 몸이 검어서 몸 덩어리는 테두리만 남긴다. art/library 원본은 읽기만 한다
@@ -111,7 +107,3 @@ if __name__ == '__main__':
             a = np.maximum(fig, np.where(hole, 0, b)); im = np.zeros((1000, 1000, 4), 'uint8'); im[..., :3] = C; im[..., 3] = (a * 255).astype('uint8')
             Image.fromarray(im).quantize(32, method=Image.Quantize.FASTOCTREE).save(os.path.join(R, 'coloring', 'pages', n + '.png'), optimize=True)
             ref(n, np.where(hole, 0, b), [('voyage/img/%s.webp' % n, x + 14, y + 14, x + w - 14, y + h - 14)], names is SEA)
-    import re
-    line16 = '[' + ', '.join("'%s'" % h for h in PAINT) + ']'
-    for f in ('coloring/index.html', 'draw/draw.js'):   # 두 놀이가 같은 물감을 쓴다
-        t = open(os.path.join(R, f), encoding='utf-8').read(); t, k = re.subn(r'/\*PAINT\*/.*?/\*END\*/', '/*PAINT*/' + line16 + '/*END*/', t, flags=re.S); assert k == 1, f; open(os.path.join(R, f), 'w', encoding='utf-8').write(t)

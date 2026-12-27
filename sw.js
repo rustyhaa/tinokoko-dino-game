@@ -5,7 +5,7 @@
 //  3) 옛 파일은 다 채운 뒤 버전마다 딱 한 번만 지운다 (옛 버전이 받는 중인 새 버전을 지우던 문제, 2026-12-26)
 // 이 파일은 common/build_games.py 가 만든다. 게임 파일만 바꿔 올리고 이 파일을 안 바꾸면 설치된 기기에는 안 보인다
 //  → 배포는 반드시 common/deploy_pages.sh 로.
-const VERSION = 'playground-b418465f76';
+const VERSION = 'playground-cf8b57011d';
 const CORE = 68;
 const FILES = {
  "games/index.html": "0edb75016ef6",
@@ -540,8 +540,8 @@ const FILES = {
  "rainbow-bubbles/index.html": "b50201f07ca9",
  "peekaboo/index.html": "634bb4b702a1",
  "draw/index.html": "0e8843b81315",
- "draw/draw.js": "810c71467582",
- "coloring/index.html": "41d695838372",
+ "draw/draw.js": "f9a29b0adeb4",
+ "coloring/index.html": "8c59dec70238",
  "coloring/icon.png": "b76432661342",
  "coloring/pages/amarga.png": "c37060e8f24e",
  "coloring/pages/beluga.png": "e60bc23a41f9",
