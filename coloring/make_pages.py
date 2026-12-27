@@ -107,3 +107,7 @@ if __name__ == '__main__':
             a = np.maximum(fig, np.where(hole, 0, b)); im = np.zeros((1000, 1000, 4), 'uint8'); im[..., :3] = C; im[..., 3] = (a * 255).astype('uint8')
             Image.fromarray(im).quantize(32, method=Image.Quantize.FASTOCTREE).save(os.path.join(R, 'coloring', 'pages', n + '.png'), optimize=True)
             ref(n, np.where(hole, 0, b), [('voyage/img/%s.webp' % n, x + 14, y + 14, x + w - 14, y + h - 14)], names is SEA)
+    # 카드·종이 줄에 쓰는 작은 밑그림: 24장을 1000×1000 으로 풀면 92MB 라 느린 태블릿에 무겁다
+    os.makedirs(os.path.join(R, 'coloring', 'thumbs'), exist_ok=True)
+    for f in sorted(os.listdir(os.path.join(R, 'coloring', 'pages'))):
+        Image.open(os.path.join(R, 'coloring', 'pages', f)).convert('RGBA').resize((320, 320), Image.LANCZOS).save(os.path.join(R, 'coloring', 'thumbs', f[:-4] + '.webp'), quality=80, method=6)

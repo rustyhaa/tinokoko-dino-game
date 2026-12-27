@@ -218,24 +218,35 @@
   const pctx = paint.getContext('2d', { willReadFrequently: true });
   const lctx = lines.getContext('2d', { willReadFrequently: true });
 
-  let page = null, tool = 'fill', color = '#FFD23C';
+  let page = null, busy = '', dirty = false, tool = 'fill', color = '#FFD23C';
   let wall = null;            // 1 = 선(칠이 못 넘는 곳)
   let undoStack = [];
 
   // ---------- 고르기 화면 ----------
   const cards = $('#cards');
-  function thumbFor(p) {
-    const saved = localStorage.getItem(KEY + p.id);
-    return saved || null;
+  // 칠한 그림은 IndexedDB 에 둔다: localStorage 는 한도가 5MB라 크레용 그림 10장쯤에서 말없이 저장이 안 됐다 (12-27). 카드에는 작은 그림만 쓴다
+  const thumbs = {}; let dbp = null;
+  const db = () => dbp = dbp || new Promise((ok, no) => { const q = indexedDB.open('tk-coloring', 1); q.onupgradeneeded = () => { q.result.createObjectStore('full'); q.result.createObjectStore('thumb'); }; q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error); });
+  const put = (id, full, thumb) => db().then(d => new Promise((ok, no) => { const t = d.transaction(['full', 'thumb'], 'readwrite'); for (const [n, v] of [['full', full], ['thumb', thumb]]) v ? t.objectStore(n).put(v, id) : t.objectStore(n).delete(id); t.oncomplete = ok; t.onerror = t.onabort = () => no(t.error); }));
+  const readFull = id => db().then(d => new Promise((ok, no) => { const q = d.transaction('full').objectStore('full').get(id); q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error); })).catch(() => null).then(v => v || localStorage.getItem(KEY + id));
+  const loadImg = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
+  const shrink = src => { const c = document.createElement('canvas'); c.width = c.height = 320; const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(src, 0, 0, 320, 320); return c.toDataURL('image/png'); };
+  async function loadThumbs() {
+    for (const p of PAGES) { const old = localStorage.getItem(KEY + p.id); if (old) thumbs[p.id] = old; }   // 옛 저장분: 옮기기 전에도 보이게
+    try {
+      const d = await db(); await new Promise((ok, no) => { const q = d.transaction('thumb').objectStore('thumb').openCursor(); q.onsuccess = () => { const c = q.result; if (!c) return ok(); thumbs[c.key] = c.value; c.continue(); }; q.onerror = () => no(q.error); });
+      for (const p of PAGES) { const old = localStorage.getItem(KEY + p.id); if (!old) continue; const t = shrink(await loadImg(old)); if (localStorage.getItem(KEY + p.id) !== old || busy === p.id) continue; await put(p.id, old, t); thumbs[p.id] = t; localStorage.removeItem(KEY + p.id); }   // 옮겨 담은 것을 확인한 뒤에만 옛것을 지운다
+    } catch (e) { /* 저장소를 못 쓰는 기기: 예전 자리를 그대로 쓴다 */ }
+    if (!picker.hidden) renderCards();
   }
   function renderCards() {
     cards.innerHTML = '';
     for (const p of PAGES) {
       const b = document.createElement('button');
       b.className = 'card'; b.setAttribute('aria-label', p.label);
-      const saved = thumbFor(p);
+      const saved = thumbs[p.id];
       if (saved) { const c = document.createElement('img'); c.src = saved; c.alt = ''; b.appendChild(c); }
-      const i = document.createElement('img'); i.src = p.src; i.alt = ''; b.appendChild(i);
+      const i = document.createElement('img'); i.src = 'thumbs/' + p.id + '.webp'; i.alt = ''; b.appendChild(i);
       b.addEventListener('click', () => openPage(p));
       cards.appendChild(b);
     }
@@ -287,31 +298,30 @@
 
   // ---------- 페이지 열기 ----------
   function openPage(p) {
-    page = p; undoStack = []; updateUndo();
+    busy = p.id; const savedP = readFull(p.id);
     const img = new Image();
-    img.onload = () => {
+    img.onload = async () => {
+      const saved = await savedP, s = saved ? await loadImg(saved).catch(() => null) : null; if (busy !== p.id) return;   // 그새 다른 그림을 눌렀으면 그쪽만
+      page = p; undoStack = []; updateUndo(); dirty = false;
       lctx.clearRect(0, 0, S, S); lctx.drawImage(img, 0, 0, S, S);
       const d = lctx.getImageData(0, 0, S, S).data;
       const raw = new Uint8Array(S * S);
       for (let i = 0; i < S * S; i++) raw[i] = d[i * 4 + 3] > 60 ? 1 : 0;
       wall = dilate(raw, 1);                         // 작은 틈 막기
       pctx.clearRect(0, 0, S, S);
-      const saved = localStorage.getItem(KEY + p.id);
-      if (saved) { const s = new Image(); s.onload = () => pctx.drawImage(s, 0, 0); s.src = saved; }
+      if (s) pctx.drawImage(s, 0, 0);
       $('#ref').src = 'refs/' + p.id + '.webp';
       picker.hidden = true; studio.hidden = false; fit();
     };
     img.src = p.src;
   }
-  function goHome() { persist(); studio.hidden = true; picker.hidden = false; renderCards(); }
+  function goHome() { persist(); busy = ''; page = null; studio.hidden = true; picker.hidden = false; renderCards(); }
   $('#home').addEventListener('click', goHome);
 
   function persist() {
-    if (!page) return;
-    try {
-      if (isBlank()) localStorage.removeItem(KEY + page.id);
-      else localStorage.setItem(KEY + page.id, paint.toDataURL('image/png'));
-    } catch (e) { /* 저장 공간이 모자라면 조용히 넘어간다 */ }
+    if (!page || !dirty) return;   // 안 바뀌었으면 다시 쓰지 않는다
+    dirty = false; const id = page.id, blank = isBlank(), full = blank ? null : paint.toDataURL('image/png'); thumbs[id] = blank ? null : shrink(paint);
+    put(id, full, thumbs[id]).then(() => localStorage.removeItem(KEY + id)).catch(() => { try { full ? localStorage.setItem(KEY + id, full) : localStorage.removeItem(KEY + id); } catch (e) { } });
   }
   function isBlank() {
     const d = pctx.getImageData(0, 0, S, S).data;
@@ -319,6 +329,7 @@
     return true;
   }
   document.addEventListener('visibilitychange', () => { if (document.hidden) persist(); });
+  addEventListener('pagehide', persist);
 
   // ---------- 화면 맞추기 ----------
   function fit() {
@@ -330,13 +341,13 @@
 
   // ---------- 되돌리기 ----------
   function snapshot() {
-    undoStack.push(pctx.getImageData(0, 0, S, S));
+    dirty = true; undoStack.push(pctx.getImageData(0, 0, S, S));
     if (undoStack.length > UNDO_MAX) undoStack.shift();
     updateUndo();
   }
   function updateUndo() { $('#undo').disabled = undoStack.length === 0; }
   $('#undo').addEventListener('click', () => {
-    const s = undoStack.pop(); if (s) pctx.putImageData(s, 0, 0); updateUndo();
+    const s = undoStack.pop(); if (s) { pctx.putImageData(s, 0, 0); dirty = true; } updateUndo();
   });
   // 처음부터: 한 번에 지운다 (12-16 피드백). 실수로 눌러도 되돌리기로 살린다.
   $('#clear').addEventListener('click', () => {
@@ -466,7 +477,7 @@
     } catch (e) { }
   }
 
-  renderCards();
+  loadThumbs(); renderCards();
 })();
 </script>
 </body>
