@@ -5,15 +5,15 @@
 //  3) 옛 파일은 다 채운 뒤 버전마다 딱 한 번만 지운다 (옛 버전이 받는 중인 새 버전을 지우던 문제, 2026-12-26)
 // 이 파일은 common/build_games.py 가 만든다. 게임 파일만 바꿔 올리고 이 파일을 안 바꾸면 설치된 기기에는 안 보인다
 //  → 배포는 반드시 common/deploy_pages.sh 로.
-const VERSION = 'playground-b77e8dbb0a';
+const VERSION = 'playground-0d4cef85a9';
 const CORE = 68;
 const FILES = {
- "games/index.html": "0edb75016ef6",
+ "games/index.html": "f6326b6e9653",
  "games/manifest.webmanifest": "491eb1ea7114",
- "shared/tk.js": "46580726358a",
- "shared/frame.js": "71bd551761fb",
+ "shared/tk.js": "cde1eeff22b4",
+ "shared/frame.js": "3f9753a5ab6f",
  "shared/hangul.js": "907708ede0ef",
- "shared/life.js": "6dcee34df04e",
+ "shared/life.js": "1b8aac1771cf",
  "shared/finale.js": "490d7abd87b4",
  "shared/music.js": "1abbd416ccf3",
  "shared/play.js": "db2d3feb38a1",
@@ -537,11 +537,11 @@ const FILES = {
  "book/game.js": "35f78d30cf4e",
  "meet/index.html": "3425315d1a01",
  "meet/game.js": "bbfd70bf7684",
- "rainbow-bubbles/index.html": "b50201f07ca9",
- "peekaboo/index.html": "634bb4b702a1",
+ "rainbow-bubbles/index.html": "07295dd8ee03",
+ "peekaboo/index.html": "b653755d6e27",
  "draw/index.html": "0e8843b81315",
- "draw/draw.js": "8c6c1cc65955",
- "coloring/index.html": "1534c36c9f4e",
+ "draw/draw.js": "c0bd62bb31df",
+ "coloring/index.html": "82fc63b4033e",
  "coloring/icon.png": "b76432661342",
  "coloring/pages/amarga.png": "c37060e8f24e",
  "coloring/pages/beluga.png": "e60bc23a41f9",

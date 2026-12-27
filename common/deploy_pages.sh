@@ -8,8 +8,8 @@ cd "$(dirname "$0")/.."
 SRC_BRANCH="$(git rev-parse --abbrev-ref HEAD)"
 # 배포할 경로: 공통 파일 + build_games.py 의 게임 목록(GAMES·STANDALONE·THREE_D)에서 자동으로 (새 게임 폴더를 빠뜨리지 않게)
 GAME_DIRS=$(python3 -B -c "import sys; sys.path.insert(0,'common'); import build_games as b; print(' '.join(list(b.GAMES) + b.STANDALONE + b.THREE_D))")
-PATHS=(index.html sw.js shared games common docs coloring voyage $GAME_DIRS)   # voyage: 엔진 없이 직접 만든 게임
-RETIRED=(garden3d)   # 폐기한 게임 폴더: 사이트에서도 지움
+PATHS=(index.html sw.js shared games common coloring voyage $GAME_DIRS)   # voyage: 엔진 없이 직접 만든 게임
+RETIRED=(garden3d renewal docs)   # 사이트에서 지우는 폴더: 폐기한 게임, 옛 놀이터 사본(원본은 claude/tinokoko-renewal 브랜치), 작업 문서
 
 python3 common/build_games.py
 if [ -n "$(git status --porcelain -- "${PATHS[@]}")" ]; then
@@ -36,3 +36,4 @@ $DEPLOY_TRAILER}"
   for i in 1 2 3 4; do git push -q origin HEAD:gh-pages && break; sleep $((2 ** i)); done
   echo "배포 완료: gh-pages $(git rev-parse --short HEAD)"
 )
+python3 -B common/check_live.py   # 사이트에 새 판이 퍼질 때까지 기다려 파일을 하나하나 대조 (다르면 종료 코드 1)

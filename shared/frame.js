@@ -65,8 +65,8 @@ document.head.appendChild(style);
 const fx = document.createElement('canvas'); fx.id = 'tkfx'; document.body.appendChild(fx);
 const g = fx.getContext('2d');
 let W = innerWidth, H = innerHeight, U = 1;
-function fit() { const d = Math.min(devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight; U = Math.min(W, H) / 700; fx.width = W * d; fx.height = H * d; g.setTransform(d, 0, 0, d, 0, 0); }
-addEventListener('resize', fit); addEventListener('orientationchange', () => setTimeout(fit, 200)); fit();
+function fit() { const d = Math.min(devicePixelRatio || 1, window.LIFE && LIFE.q > 1 ? 1.25 : 1);   /* 눈송이·안내 별은 부드러운 그림이라 낮은 해상도로 충분 */  W = innerWidth; H = innerHeight; U = Math.min(W, H) / 700; fx.width = W * d; fx.height = H * d; g.setTransform(d, 0, 0, d, 0, 0); }
+addEventListener('resize', fit); addEventListener('tkq', fit); addEventListener('orientationchange', () => setTimeout(fit, 200)); fit();
 
 // 집 버튼 + 둘레 진행 원
 const RING = 2 * Math.PI * 23;
@@ -278,10 +278,14 @@ function drawDeco(t, dt) {
     }
   }
 }
-let last = now();
+let last = now(), shown = true, odd = false;
 function loop() {
+  requestAnimationFrame(loop);
+  if ((odd = !odd) && window.LIFE && LIFE.q < 2 && !demo) return;   // 느린 기기: 눈·꽃잎은 두 번에 한 번만
   const t = now(), dt = Math.min(0.05, t - last); last = t;
-  g.clearRect(0, 0, W, H);
+  const st = CFG.deco !== false && !sleeping && !leaving ? decoState(t) : null, any = !!demo || !!(st && (st.season || st.bday));
+  if (any !== shown) { shown = any; fx.style.display = any ? '' : 'none'; g.clearRect(0, 0, W, H); }   // 그릴 게 없으면 화면만 한 장을 겹치지 않는다
+  if (any) g.clearRect(0, 0, W, H);
   if (CFG.deco !== false && !sleeping && !leaving) { try { drawDeco(t, dt); } catch (e) { if (!window.__decoErr) { window.__decoErr = String(e); console.warn('deco', e); } } }
   if (CFG.demo && !demo && !sleeping && !leaving) {
     const idleLimit = idleRuns < 3 ? 10 : 25;
@@ -314,7 +318,6 @@ function loop() {
     if (d.t >= d.dur) demo = null;
   }
   window.__demoOn = !!demo;   // 시범 중이면 tk.js 가 쉬고 있는 티노·코코를 '가리키기' 자세로
-  requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
 

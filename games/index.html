@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>티노코코 한글 놀이터</title>
+<script>if ('serviceWorker' in navigator) { window.__had = !!navigator.serviceWorker.controller; navigator.serviceWorker.addEventListener('controllerchange', () => { window.__swNew = true; }); }   /* 화면이 다 열리기 전에 새 버전으로 바뀌어도 놓치지 않게 맨 먼저 듣는다 */</script>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#7cc8f4">
 <meta name="mobile-web-app-capable" content="yes">
@@ -80,6 +81,7 @@
   @media (max-width:700px){#bubble{display:none}.top{height:112px;gap:10px;padding-left:14px;padding-right:14px}#grid{top:112px;padding-left:14px;padding-right:14px;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:140px;gap:14px 12px}.twin,.twin img{height:84px}.twins{height:86px}.l1{font-size:42px}.l2{font-size:23px}
     .card span{font-size:16px;padding:5px 11px 6px}#gear{width:54px;height:54px}}
   @media (max-width:440px){.twin,.twin img{height:68px}.twins{height:70px}.l1{font-size:34px}.l2{font-size:18.5px}.top{gap:6px}#grid{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:146px}}
+  .lite .card img{animation:none}   /* 느린 기기: 카드 그림 17장이 늘 움직이는 것만 멈춘다 */
   @media (prefers-reduced-motion:reduce){.card,.card img,.twin img,h1 i{animation:none}}
 
   /* 설정: 오른쪽에서 열리는 판. 아이에게 필요 없는 것은 전부 여기 */
@@ -117,8 +119,10 @@
   .tip p{margin:0}
   .tip em{font-style:normal;font-weight:700;color:#b85e00}
   .sec{margin:10px 2px 0;font-size:.85rem;font-weight:700;color:var(--sub);letter-spacing:.04em}
-  #upd{position:fixed;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:9;max-width:calc(100% - 32px);
-    border:0;border-radius:999px;padding:12px 18px;font:inherit;font-weight:700;background:var(--accent);color:var(--accent-ink);box-shadow:0 4px 14px rgba(0,0,0,.18);cursor:pointer}
+  /* 새 버전 (12-27 사용자: 알림 띠 대신 늘 있는 단추로). 새 판이 있으면 톱니에 주황 점, 바꾸기는 설정 맨 위 단추로 */
+  #gear{position:relative}#gear.new::after{content:'';position:absolute;right:2px;top:2px;width:18px;height:18px;border-radius:50%;background:var(--accent);border:3px solid #fff}
+  #updBtn{min-height:56px;padding:0 22px;font-size:18px;background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}#updBtn:disabled{opacity:.6}
+  .sheet-body{padding-bottom:80px}@media (max-height:640px){#grid{padding-bottom:64px}}   /* 높이를 크게 알려 주는 태블릿에서도 맨 아래까지 밀어 올려 볼 수 있게 */
 </style>
 </head>
 <body>
@@ -164,6 +168,12 @@
     <button id="sheetClose" type="button" aria-label="닫기"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#6b6458" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   </div>
   <div class="sheet-body">
+  <div class="panel">
+    <b>새 버전</b>
+    <button class="btn" type="button" id="updBtn">새 버전 확인하기</button>
+    <p class="note" id="updState" aria-live="polite">누르면 새 버전이 있는지 보고, 있으면 바로 바꿔요. 아이들 그림과 설정은 그대로 남아요.</p>
+  </div>
+
   <div class="panel">
     <b>카드 순서</b>
     <button class="btn" type="button" id="orderReset">처음 순서로</button>
@@ -463,17 +473,31 @@ if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
   const calm = () => !document.body.classList.contains('sheet-open');   // 설정·녹음 중엔 다시 열지 않음
   let touched = false, ready = false; addEventListener('pointerdown', () => { touched = true; }, true);
   document.addEventListener('visibilitychange', () => { if (document.hidden) { if (ready && calm()) location.reload(); } else { touched = false; look(); } });
-  // 새 버전으로 바뀌면(처음 설치 말고): 아직 손대기 전이면 스스로 다시 열고, 쓰는 중이면 작은 띠. 스스로 여는 건 10분에 한 번만
-  let had = !!SW.controller;
-  SW.addEventListener('controllerchange', () => {
+  // 새 버전으로 바뀌면(처음 설치 말고): 아직 손대기 전이면 스스로 다시 열고, 쓰는 중이면 톱니에 점. 스스로 여는 건 10분에 한 번만
+  // 단추: 서버에 새 판이 있는지 묻고 → 다 받을 때까지 기다렸다가 → 다시 연다. 알림 신호를 놓쳤어도 다시 열면 늘 가장 새 화면이라, 새 판이 없다고 나와도 한 번은 다시 연다
+  const updBtn = document.getElementById('updBtn'), updState = document.getElementById('updState'), say = t => { updState.textContent = t; }, wait = ms => new Promise(r => setTimeout(r, ms));
+  const again = () => { try { sessionStorage.setItem('tk-upd', '1'); } catch (e) {} location.reload(); };
+  updBtn.addEventListener('click', async () => {
+    updBtn.disabled = true; updBtn.textContent = '확인하는 중…';
+    const stop = t => { say(t); updBtn.disabled = false; updBtn.textContent = '다시 확인하기'; };
+    if (!navigator.onLine) return stop('인터넷이 연결돼 있지 않아요. 연결한 뒤 다시 눌러 주세요.');
+    const r = await reg; if (!r) return again();
+    if (!ready) {
+      const ok = await Promise.race([r.update().then(() => 1, () => 0), wait(15000).then(() => 0)]); if (!ok) return stop('인터넷이 느리거나 끊겼어요. 잠시 뒤 다시 눌러 주세요.');
+      const w = r.installing || r.waiting;
+      if (w) { updBtn.textContent = '새 버전 받는 중…'; say('끄지 말고 잠시만 기다려 주세요.'); const done = await Promise.race([new Promise(res => { const see = () => { if (w.state === 'activated') res('ok'); else if (w.state === 'redundant') res('bad'); }; w.addEventListener('statechange', see); see(); }), wait(120000)]); if (done !== 'ok') return stop('새 버전을 다 받지 못했어요. 인터넷을 확인하고 다시 눌러 주세요.'); }
+    }
+    updBtn.textContent = '여는 중…'; again();
+  });
+  try { if (sessionStorage.getItem('tk-upd')) { sessionStorage.removeItem('tk-upd'); addEventListener('DOMContentLoaded', () => { document.getElementById('gear').click(); say('✓ 지금 가장 새 버전이에요.'); }); } } catch (e) {}
+  let had = !!window.__had;
+  const changed = () => {
     fill(); if (!had) { had = true; return; } if (ready) return; ready = true;
     let t = 0; try { t = +sessionStorage.getItem('tk-auto') || 0; } catch (e) {}
     if (!touched && calm() && Date.now() - t > 600000) { try { sessionStorage.setItem('tk-auto', Date.now()); } catch (e) {} location.reload(); return; }
-    const b = document.createElement('button'); b.id = 'upd'; b.type = 'button';
-    b.textContent = '새 버전이 준비됐어요 — 눌러서 다시 열기';
-    b.addEventListener('click', () => location.reload());
-    document.body.appendChild(b);
-  });
+    document.getElementById('gear').classList.add('new'); if (!updBtn.disabled) { updBtn.textContent = '새 버전으로 바꾸기'; updState.textContent = '새 버전이 준비됐어요.'; }
+  };
+  SW.addEventListener('controllerchange', changed); if (window.__swNew) changed();
 }
 </script>
 <script>
@@ -583,8 +607,8 @@ if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
   const q = new URLSearchParams(location.search).get('time'), hr = new Date().getHours(), time = q || (hr >= 19 || hr < 6 ? 'night' : hr >= 17 ? 'dusk' : 'day');
   const BGN = time === 'night' ? 'bg_pk_night' : 'bg_sky';
   let W = 0, HH = 0, hillY = 128, last = 0, t = 0;
-  function size() { W = innerWidth; HH = innerHeight; const d = Math.min(devicePixelRatio || 1, 1.25); cv.width = W * d; cv.height = HH * d; c.setTransform(d, 0, 0, d, 0, 0); hillY = document.querySelector('.top').offsetHeight - 10; last = 0; }
-  addEventListener('resize', size); size();
+  function size() { W = innerWidth; HH = innerHeight; const d = Math.min(devicePixelRatio || 1, window.LIFE && LIFE.q < 2 ? 1 : 1.25); cv.width = W * d; cv.height = HH * d; c.setTransform(d, 0, 0, d, 0, 0); hillY = document.querySelector('.top').offsetHeight - 10; last = 0; }
+  addEventListener('resize', size); addEventListener('tkq', size); size();
   // 걷는 친구들: [그림, 원래 오른쪽을 보는가, 키]
   const WALK = [['브라키오사우루스', 1, 1.25], ['스테고사우루스', 0, .8], ['디플로도쿠스', 1, .95], ['트리케라톱스', 0, .85], ['티라노사우루스', 1, 1], ['파라사우롤로푸스', 1, .95], ['안킬로사우루스', 0, .75], ['벨로키랍토르', 1, .7]];
   const from = Math.floor(Math.random() * WALK.length), SKY = [['프테라노돈', 0], ['케찰코아틀루스', 1]];

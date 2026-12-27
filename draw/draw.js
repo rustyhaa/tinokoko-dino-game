@@ -131,6 +131,7 @@
   const clean = d => ({ ...d, strokes: d.strokes.map(({ kind, color, w, pts, img, flip, rect }) => ({ kind, color, w, pts, img, flip, rect })) }), MAX = 80;
   let st = 0; const write = () => { clearTimeout(st); st = 0; if (!doc.w) return Promise.resolve(); doc.t = Date.now(); return (doc.strokes.length ? tx('readwrite', s => s.put(clean(doc))) : tx('readwrite', s => s.delete(doc.id))).catch(() => {}); }, save = () => { clearTimeout(st); st = setTimeout(write, 250); };
   const flush = () => { if (st) write(); }; document.addEventListener('visibilitychange', () => { if (document.hidden) { flush(); stopLive(); } }); addEventListener('pagehide', flush);
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});   // 태블릿 저장 공간이 모자라도 아이 그림은 지우지 말아 달라고 브라우저에 부탁
   const all = () => tx('readonly', s => s.getAll()).then(L => L.sort((a, b) => b.t - a.t)).catch(() => []);
   function picture(d, W) { const c = document.createElement('canvas'), k = W / d.w; c.width = W; c.height = Math.round(d.h * k); const x = c.getContext('2d'); paper(x, d.bg, c.width, c.height); x.setTransform(k, 0, 0, k, 0, 0); for (const s of d.strokes) drawStroke(x, s, 0); sheet(x, d); return c; }
   const ready = d => Promise.all([...new Set(d.strokes.filter(s => s.img).map(s => s.img).concat(lineOf(d) ? [G + lineOf(d)] : d.bg ? [P + d.bg] : []))].map(s => img(s, s.startsWith(G) ? '.png' : '') || new Promise(r => { imgs[s].addEventListener('load', r); imgs[s].addEventListener('error', r); })));

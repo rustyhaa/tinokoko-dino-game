@@ -91,11 +91,14 @@ const rgba = (c, a) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
 const settings = { voice: 'letter', size: 1, speed: 1 };
 try { Object.assign(settings, JSON.parse(localStorage.getItem('tk-rainbow-settings') || '{}')); } catch (e) {}
 let W, H, S, R, gy, U;
-function resize() {
-  const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  W = innerWidth; H = innerHeight;
+function backing() {   // 캔버스 해상도만 (느린 기기는 life.js 가 낮춤)
+  const dpr = window.LIFE && LIFE.dpr ? LIFE.dpr() : Math.min(window.devicePixelRatio || 1, 2);
   cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+addEventListener('tkq', () => { if (W) backing(); });
+function resize() {
+  W = innerWidth; H = innerHeight; backing();
   S = Math.min(W * 0.155, H * 0.15);            // 캐릭터 크기 단위 (둘이 똑같이 사용)
   R = clamp(Math.min(W, H) * 0.085, 36, 72) * settings.size;   // 방울 반지름 — 아이 손가락 크기 이상 (설정: 크게 1.3배)
   gy = H * 0.87;                                // 발 딛는 선
