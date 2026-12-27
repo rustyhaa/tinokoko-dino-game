@@ -1,0 +1,485 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Tino &amp; Coco</title>
+<meta name="description" content="Color Tino and Coco, the twin baby dino and baby orca. Tap to fill, no words needed.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Tino &amp; Coco">
+<meta property="og:description" content="Coloring pages for little ones. Tap to fill, no words needed.">
+<meta property="og:image" content="https://rustyhaa.github.io/tinokoko-dino-game/coloring/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:url" content="https://rustyhaa.github.io/tinokoko-dino-game/coloring/">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Tino &amp; Coco">
+<meta name="twitter:image" content="https://rustyhaa.github.io/tinokoko-dino-game/coloring/og.png">
+<meta name="theme-color" content="#F7F3EC">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Tino &amp; Coco">
+<link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<script>
+/* 화면 높이: 실기기(8.7인치 태블릿, 893×533)에서 dvh 가 실제보다 50쯤 크게 나와 맨 아랫줄이 잘렸다(12-26 사진). 실제로 보이는 높이를 재서 쓴다 */
+(function () {
+  function fit() {
+    var w = innerWidth, h = innerHeight, v = window.visualViewport, a = screen.width, b = screen.height, s = w > h ? Math.min(a, b) : Math.max(a, b);
+    if (v && v.scale < 1.01 && v.height > 200) h = Math.min(h, v.height);
+    if (s > 200) h = Math.min(h, s);
+    document.documentElement.style.setProperty('--H', Math.floor(h) + 'px');
+  }
+  fit(); addEventListener('resize', fit); addEventListener('orientationchange', function () { setTimeout(fit, 250); }); addEventListener('pageshow', fit); document.addEventListener('fullscreenchange', fit);
+  if (window.visualViewport) visualViewport.addEventListener('resize', fit);
+})();
+</script>
+<style>
+  /* 티노코코 색칠 놀이 (12-16 리뉴얼: "모든 디자인에는 이유가 있다")
+     - 색은 세 가지만 쓴다: 바탕(--bg), 선·선택 표시(--ink, 밑그림 선과 같은 색), 버튼 바닥(--tile).
+       나머지 색은 모두 아이가 고르는 물감이다. 화면이 조용해야 아이가 칠한 색이 주인공이 된다.
+     - 선택 표시는 한 규칙: 진한 잉크로 채운다. 주황 같은 따로 노는 강조색은 뺐다.
+     - 그림자·두꺼운 테두리는 뺐다. 누를 수 있는 것은 둥근 바닥(--tile)으로만 알린다.
+     - 화면에 글자는 없다(고르기 화면의 이름표와 계정만 예외). */
+  [hidden] { display: none !important; }
+  * { box-sizing: border-box; }
+  :root { --bg: #F7F3EC; --ink: #28201C; --tile: #ECE4D8; }
+  html, body {
+    margin: 0; height: 100%; overflow: hidden;
+    background: var(--bg); color: var(--ink);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none;
+    -webkit-touch-callout: none;
+  }
+  button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; border: 0; }
+  svg { display: block; }
+
+  /* ---------- 고르기 화면: 부모가 처음 보는 화면이라 이름표 하나, 아이는 그림 카드로 고른다 ---------- */
+  #picker {
+    height: var(--H, 100vh); display: flex; flex-direction: column; align-items: center;
+    padding: max(14px, env(safe-area-inset-top)) 16px max(14px, env(safe-area-inset-bottom));
+  }
+  #picker h1 { margin: 6px 0 12px; font-size: clamp(24px, 4.6vmin, 40px); font-weight: 800; letter-spacing: .3px; }
+  #cards {
+    flex: 1; min-height: 0; width: 100%; display: grid; gap: 12px; align-content: start; justify-content: center;
+    grid-template-columns: repeat(2, min(44vw, 37vh)); overflow-y: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; padding: 4px 0 10px;
+  }
+  @media (orientation: landscape) { #cards { grid-template-columns: repeat(4, min(22vw, 42vh)); } }
+  .card {
+    position: relative; width: 100%; aspect-ratio: 1; padding: 0;
+    border-radius: 18px; background: #fff; box-shadow: 0 0 0 1px rgba(40,32,28,.08);
+    transition: transform .1s;
+  }
+  .card:active { transform: scale(.96); }   /* 눌렀다는 느낌: 세 살은 반응이 없으면 여러 번 누른다 */
+  .card img { position: absolute; inset: 4px; width: calc(100% - 8px); height: calc(100% - 8px); object-fit: contain; }
+  #picker footer { margin-top: 10px; font-size: 13px; opacity: .5; font-weight: 600; }  /* 인스타 계정으로 이어지는 유일한 길 */
+
+  /* ---------- 색칠 화면: 그림이 화면 대부분을 쓴다 ---------- */
+  #studio {
+    height: var(--H, 100vh); display: grid; gap: 8px;
+    padding: max(8px, env(safe-area-inset-top)) max(6px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(6px, env(safe-area-inset-left));
+    grid-template-areas: "tools" "ref" "board" "colors"; grid-template-rows: auto var(--ref) minmax(0, 1fr) auto; grid-template-columns: minmax(0, 1fr);
+  }
+  @media (orientation: landscape) {
+    #studio { gap: 12px; grid-template-areas: "tools board ref" "tools board colors"; grid-template-columns: auto minmax(0, 1fr) var(--side); grid-template-rows: auto auto; align-content: center; }
+    #tools, #wrap { height: calc(var(--H, 100vh) - 18px); }
+  }
+  #tools, #colors { display: flex; justify-content: center; align-items: center; }
+  #tools { grid-area: tools; gap: 5px; }
+  #colors { grid-area: colors; position: relative; z-index: 0; display: grid; grid-template-columns: repeat(8, auto); gap: 5px 4px; }   /* 큰 색 12 + 진하기 4: 세로 화면은 8칸씩 두 줄 */
+  @media (orientation: landscape) {
+    #tools { flex-direction: column; }
+    #colors { display: grid; grid-template-columns: repeat(4, auto); gap: 8px; align-content: center; }
+  }
+  /* 원본: 색 있는 완성 그림을 늘 옆에 띄워 보면서 칠한다 (12-26). 가로 화면은 색 위쪽, 세로 화면은 그림 위쪽 빈자리 */
+  :root { --side: clamp(212px, calc(100vw - 100vh - 110px), 340px); --ref: clamp(84px, calc(100vh - 100vw - 250px), 300px); }
+  #ref { grid-area: ref; justify-self: center; align-self: center; height: 100%; aspect-ratio: 1; border-radius: 14px; box-shadow: 0 0 0 1px rgba(40,32,28,.08); touch-action: none; -webkit-user-drag: none; }
+  @media (orientation: landscape) { #ref { height: auto; width: min(100%, calc(100vh - 4 * var(--sw) - 62px)); } }
+  #wrap { grid-area: board; min-width: 0; min-height: 0; display: grid; place-items: center; }
+  #board { position: relative; background: #fff; border-radius: 14px; overflow: hidden; box-shadow: 0 0 0 1px rgba(40,32,28,.08); touch-action: none; }
+  #board canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  #lines { pointer-events: none; }
+
+  /* 도구 크기: 아이가 쓰는 세 가지(칠하기·크레용·지우개)는 크게, 어른이 주로 쓰는 넷(나가기·되돌리기·처음부터·저장)은 작게.
+     세로 휴대폰 한 줄에 7개가 들어가야 해서(12-16 결정) 큰 것 3개 + 작은 것 4개(0.78배)로 폭을 나눈다. */
+  :root {
+    --B: clamp(32px, calc((100vw - 12px - 48px) / 7.12), 64px);
+    --b: calc(var(--B) * .78);
+    --sw: clamp(26px, calc((100vw - 12px - 28px) / 8), 60px);
+  }
+  @media (orientation: landscape) { :root { --B: clamp(36px, calc((var(--H, 100vh) - 76px) / 7.2), 76px); --sw: min(calc((var(--side) - 24px) / 4), 12.5vh, 78px); } }
+  .tool {
+    width: var(--b); height: var(--b); border-radius: 50%; padding: 0; background: var(--tile);
+    display: grid; place-items: center; flex: none; transition: transform .08s, background .12s;
+  }
+  .tool.big { width: var(--B); height: var(--B); }
+  .tool svg { width: 56%; height: 56%; stroke: var(--ink); }
+  .tool:active { transform: scale(.92); }
+  .tool[aria-pressed="true"] { background: var(--ink); }               /* 지금 쓰는 도구 = 진하게 */
+  .tool[aria-pressed="true"] svg { stroke: #fff; }
+  .tool:disabled { opacity: .3; }                                        /* 되돌릴 게 없으면 흐리게 */
+  .sep { width: 6px; height: 6px; flex: none; }                          /* 나가기 | 아이 도구 | 어른 도구 묶음 사이 */
+
+  /* 색: 한 줄 10개라 폭은 정해져 있으니 세로를 늘려(알약 모양) 손가락이 맞히기 쉽게 한다. */
+  .swatch {
+    width: var(--sw); height: min(var(--sw), 52px); border-radius: 999px; padding: 0; flex: none;
+    border: 3px solid transparent; background-clip: padding-box; box-shadow: inset 0 0 0 1.5px rgba(40,32,28,.2);
+    transition: transform .1s;
+  }
+  @media (orientation: landscape) { .swatch { height: var(--sw); } }
+  .swatch[aria-pressed="true"] { border-color: var(--ink); box-shadow: inset 0 0 0 2px #fff; }  /* 테두리 안쪽이라 옆 색을 가리지 않는다 */
+  .swatch:active { transform: scale(.92); }
+  .base[aria-pressed="true"] { border-color: transparent; box-shadow: inset 0 0 0 1.5px rgba(40,32,28,.2), 0 0 0 2.5px var(--ink); }   /* 큰 색 = 가는 테, 지금 칠해지는 진하기 = 굵은 테 */
+  #colors::after { content: ''; grid-row: 2; grid-column: 5 / 9; align-self: stretch; margin: -3px; border-radius: 999px; background: var(--tile); z-index: -1; }   /* 진하기 네 칸을 한 묶음으로 */
+  .swatch { grid-area: var(--r8) / var(--c8); }   /* 세로 8칸×2줄, 가로 4칸×4줄: 자리를 못 박는다 */
+  @media (orientation: landscape) { .swatch { grid-area: var(--r4) / var(--c4); } #colors::after { grid-row: 4; grid-column: 1 / 5; margin: -4px; } }
+  .picking #ref, .picking #board { box-shadow: 0 0 0 3px var(--ink); }   /* 여기를 찍으면 된다 */
+  /* 놀이터에서 왔을 때만(?from=play) 고르기 화면에 집 버튼. 링크로 바로 연 사람에게는 안 보인다 */
+  #back { position: fixed; z-index: 2; left: max(12px, env(safe-area-inset-left)); top: max(12px, env(safe-area-inset-top)); width: 56px; height: 56px; border-radius: 50%; background: var(--tile); color: var(--ink); display: grid; place-items: center; }
+  #back svg { width: 56%; height: 56%; }
+  body:has(#studio:not([hidden])) #back { display: none; }
+  #toast {   /* 저장됨: 글자 대신 체크 표시 */
+    position: fixed; left: 50%; top: 50%; width: 76px; height: 76px; margin: -38px 0 0 -38px; border-radius: 50%;
+    background: var(--ink); display: grid; place-items: center; pointer-events: none; opacity: 0; transition: opacity .2s;
+  }
+  #toast.on { opacity: .9; }
+</style>
+</head>
+<body>
+
+<a id="back" href="../games/" aria-label="Home" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11.5 12 5l8 6.5"/><path d="M6 10.5V19h12v-8.5"/></svg></a>
+<section id="picker" aria-label="Pick a page">
+  <h1>Tino &amp; Coco</h1>
+  <div id="cards"></div>
+  <footer>@tino.and.coco</footer>
+</section>
+
+<section id="studio" hidden>
+  <div id="tools">
+    <button class="tool" id="home" aria-label="Back to pages">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.6"/></svg>
+    </button>
+    <span class="sep"></span>
+    <button class="tool big" data-tool="fill" aria-label="Fill" aria-pressed="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M4.5 11.5 11 5l7.5 7.5-6.5 6.5a2 2 0 0 1-2.8 0L4.5 14.3a2 2 0 0 1 0-2.8z"/><path d="M9 3.5 11 5"/><path d="M4.6 12.6h13.6" /><path class="dot" d="M20.5 15.5c1 1.6 1.4 2.5 1.4 3.2a1.4 1.4 0 0 1-2.8 0c0-.7.4-1.6 1.4-3.2z" fill="currentColor" stroke="none"/></svg>
+    </button>
+    <button class="tool big" data-tool="pen" aria-label="Crayon" aria-pressed="false">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M15.5 4.5l4 4L9 19H5v-4z"/><path d="M13 7l4 4"/><path class="dot" d="M5 15v4h4z" fill="currentColor" stroke="none"/></svg>
+    </button>
+    <button class="tool big" data-tool="eraser" aria-label="Eraser" aria-pressed="false">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M14.5 4.5l5 5-8.5 8.5H6.5l-2-2a2 2 0 0 1 0-2.8z"/><path d="M9.5 9.5l5 5"/><path d="M11 18h8.5"/></svg>
+    </button>
+    <button class="tool big" data-tool="pick" aria-label="Pick a color" aria-pressed="false">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M12.2 7.6 16.4 11.8"/><path d="M13.6 9 16.6 5.6a2.1 2.1 0 0 1 3 3L16.2 11.6z"/><path d="M11.6 9.4 5.6 15.4v3h3l6-6"/><path class="dot" d="M4.2 18.6c.8 1.2 1.2 1.9 1.2 2.5a1.2 1.2 0 0 1-2.4 0c0-.6.4-1.3 1.2-2.5z" fill="currentColor" stroke="none"/></svg>
+    </button>
+    <span class="sep"></span>
+    <button class="tool" id="undo" aria-label="Undo" disabled>
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 7 4.5 11.5 9 16"/><path d="M5 11.5h9a5 5 0 0 1 0 10h-2"/></svg>
+    </button>
+    <button class="tool" id="clear" aria-label="Start over">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 7h15"/><path d="M9.5 7V4.5h5V7"/><path d="M6.5 7l1 13h9l1-13"/></svg>
+    </button>
+    <button class="tool" id="save" aria-label="Save picture">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11"/><path d="M7.5 10.5 12 15l4.5-4.5"/><path d="M4.5 16v3a1.5 1.5 0 0 0 1.5 1.5h12a1.5 1.5 0 0 0 1.5-1.5v-3"/></svg>
+    </button>
+  </div>
+  <img id="ref" alt="">
+  <div id="wrap"><div id="board"><canvas id="paint"></canvas><canvas id="lines"></canvas></div></div>
+  <div id="colors" role="group" aria-label="Colors"></div>
+</section>
+<div id="toast"><svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+
+<script>
+(() => {
+  'use strict';
+  const S = 1000;                                   // 밑그림 한 장의 해상도 (정사각형)
+  const PAGES = [
+    { id: 'hello', src: 'pages/hello.png', label: 'Tino and Coco say hello' },
+    { id: 'yay',   src: 'pages/yay.png',   label: 'Tino and Coco jump' },
+    { id: 'tino',  src: 'pages/tino.png',  label: 'Tino' },
+    { id: 'coco',  src: 'pages/coco.png',  label: 'Coco' },
+    ...['dance', 'sit', 'fingerheart', 'run', 'clap', 'proud', 'thumbsup', 'present'].map(id => ({ id, src: 'pages/' + id + '.png', label: 'Tino and Coco ' + id })),   // 티노·코코 그림에서 색만 뺀 것
+    ...['trex', 'trike', 'dolphin', 'spino', 'narwhal', 'amarga', 'beluga', 'ptera', 'sperm', 'iguano', 'plesio', 'jelly'].map(id => ({ id, src: 'pages/' + id + '.png', label: id })),   // 공룡·고래 친구 (make_pages.py)
+  ];
+  // 물감 (12-27 사용자 승인): 큰 색 12개는 늘 같은 자리, 고른 색의 연하고 진한 4개가 따로 나온다. "이 파란색이 아니래" → 바로 옆에서 고른다.
+  // 원본(refs)에 있는 색을 진하기에 넣었다(하늘·코코 티셔츠·청바지, 티노 몸, 티라노…). 숫자 = 눌렀을 때 바로 칠해지는 기본색 자리
+  const FAMILY = [
+    [1, '#F8A79A', '#EF4338', '#DB6440', '#A92B2B'], [2, '#FBD3A4', '#F0AE6B', '#FF8F2B', '#D06A2C'], [2, '#FBE8B0', '#F7D06A', '#FFD23C', '#D9A33A'], [2, '#C6D960', '#96D689', '#3DB54A', '#8F8A55'],
+    [2, '#B5E4E6', '#6CCBD0', '#1FB5B0', '#1B7F86'], [2, '#ADE0F5', '#8FB6E0', '#2E6BE0', '#4A78A6'], [2, '#DEC6EA', '#B79AD0', '#8B52D6', '#7E6A8C'], [2, '#FFD3DF', '#F7A8A0', '#FF86B6', '#E0488A'],
+    [1, '#FDE9D6', '#F9CDA6', '#E9AE86', '#C98A62'], [2, '#D9B48A', '#B98554', '#8A5230', '#5A3422'], [3, '#C4CCD3', '#9AA5AE', '#6B747D', '#2E2E32'], [0, '#FFFFFF', '#F7F0E6', '#E9E4DC', '#D6E2EA'],
+  ].map(([main, ...c]) => ({ main, c }));
+  const PEN_W = 30, UNDO_MAX = 10, KEY = 'tinococo-coloring:';
+
+  const $ = (s) => document.querySelector(s);
+  if (new URLSearchParams(location.search).get('from') === 'play') $('#back').hidden = false;
+  const picker = $('#picker'), studio = $('#studio'), board = $('#board');
+  const paint = $('#paint'), lines = $('#lines');
+  paint.width = lines.width = S; paint.height = lines.height = S;
+  const pctx = paint.getContext('2d', { willReadFrequently: true });
+  const lctx = lines.getContext('2d', { willReadFrequently: true });
+
+  let page = null, busy = '', dirty = false, tool = 'fill', color = '#FFD23C';
+  let wall = null;            // 1 = 선(칠이 못 넘는 곳)
+  let undoStack = [];
+
+  // ---------- 고르기 화면 ----------
+  const cards = $('#cards');
+  // 칠한 그림은 IndexedDB 에 둔다: localStorage 는 한도가 5MB라 크레용 그림 10장쯤에서 말없이 저장이 안 됐다 (12-27). 카드에는 작은 그림만 쓴다
+  const thumbs = {}; let dbp = null;
+  const db = () => dbp = dbp || new Promise((ok, no) => { const q = indexedDB.open('tk-coloring', 1); q.onupgradeneeded = () => { q.result.createObjectStore('full'); q.result.createObjectStore('thumb'); }; q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error); });
+  const put = (id, full, thumb) => db().then(d => new Promise((ok, no) => { const t = d.transaction(['full', 'thumb'], 'readwrite'); for (const [n, v] of [['full', full], ['thumb', thumb]]) v ? t.objectStore(n).put(v, id) : t.objectStore(n).delete(id); t.oncomplete = ok; t.onerror = t.onabort = () => no(t.error); }));
+  const readFull = id => db().then(d => new Promise((ok, no) => { const q = d.transaction('full').objectStore('full').get(id); q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error); })).catch(() => null).then(v => v || localStorage.getItem(KEY + id));
+  const loadImg = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
+  const shrink = src => { const c = document.createElement('canvas'); c.width = c.height = 320; const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(src, 0, 0, 320, 320); return c.toDataURL('image/png'); };
+  async function loadThumbs() {
+    for (const p of PAGES) { const old = localStorage.getItem(KEY + p.id); if (old) thumbs[p.id] = old; }   // 옛 저장분: 옮기기 전에도 보이게
+    try {
+      const d = await db(); await new Promise((ok, no) => { const q = d.transaction('thumb').objectStore('thumb').openCursor(); q.onsuccess = () => { const c = q.result; if (!c) return ok(); thumbs[c.key] = c.value; c.continue(); }; q.onerror = () => no(q.error); });
+      for (const p of PAGES) { const old = localStorage.getItem(KEY + p.id); if (!old) continue; const t = shrink(await loadImg(old)); if (localStorage.getItem(KEY + p.id) !== old || busy === p.id) continue; await put(p.id, old, t); thumbs[p.id] = t; localStorage.removeItem(KEY + p.id); }   // 옮겨 담은 것을 확인한 뒤에만 옛것을 지운다
+    } catch (e) { /* 저장소를 못 쓰는 기기: 예전 자리를 그대로 쓴다 */ }
+    if (!picker.hidden) renderCards();
+  }
+  function renderCards() {
+    cards.innerHTML = '';
+    for (const p of PAGES) {
+      const b = document.createElement('button');
+      b.className = 'card'; b.setAttribute('aria-label', p.label);
+      const saved = thumbs[p.id];
+      if (saved) { const c = document.createElement('img'); c.src = saved; c.alt = ''; b.appendChild(c); }
+      const i = document.createElement('img'); i.src = 'thumbs/' + p.id + '.webp'; i.alt = ''; b.appendChild(i);
+      b.addEventListener('click', () => openPage(p));
+      cards.appendChild(b);
+    }
+  }
+
+  // ---------- 색 · 도구 ----------
+  const colorBox = $('#colors');
+  const swatch = (cls, label) => { const b = document.createElement('button'); b.className = 'swatch ' + cls; b.setAttribute('aria-label', label); const n = colorBox.children.length; for (const w of [4, 8]) { b.style.setProperty('--c' + w, n % w + 1); b.style.setProperty('--r' + w, Math.floor(n / w) + 1); } colorBox.appendChild(b); return b; };
+  const bases = FAMILY.map((f, k) => { const b = swatch('base', 'Color'); b.style.background = f.c[f.main]; b.addEventListener('click', () => choose(k, f.main)); return b; });
+  const shades = [0, 1, 2, 3].map(i => { const b = swatch('shade', 'Shade'); b.addEventListener('click', () => choose(fam, i, row[i])); return b; });
+  let fam = 2, row = [];
+  function choose(k, i, own) {   // own = 스포이드로 잡은 색(또는 그 자리에 놓인 색): 가장 가까운 진하기 자리에 놓는다
+    if (k !== fam || !own || !row.length) row = FAMILY[k].c.slice();
+    if (own) row[i] = own;
+    fam = k; color = row[i];
+    bases.forEach((b, n) => b.setAttribute('aria-pressed', n === k ? 'true' : 'false'));
+    shades.forEach((b, n) => { b.style.background = row[n]; b.setAttribute('aria-pressed', n === i ? 'true' : 'false'); });
+    if (tool === 'eraser') setTool('fill'); else if (tool === 'pick') setTool(before);
+    tintTools();
+  }
+  colorBox.addEventListener('click', () => blip(520));
+  function tintTools() { document.querySelectorAll('.tool .dot').forEach(d => d.style.color = color); }
+  // 스포이드: 원본이나 칠하던 그림을 콕 찍으면 그 색이 잡히고, 바로 전에 쓰던 도구로 돌아간다
+  let before = 'fill';
+  const eye = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+  const linear = v => (v /= 255) <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4;
+  const lab = p => { const [r, g, b] = p.map(linear), f = [(.4124 * r + .3576 * g + .1805 * b) / .9505, .2126 * r + .7152 * g + .0722 * b, (.0193 * r + .1192 * g + .9505 * b) / 1.089].map(v => v > .008856 ? Math.cbrt(v) : 7.787 * v + 16 / 116); return [116 * f[1] - 16, 500 * (f[0] - f[1]), 200 * (f[1] - f[2])]; };
+  const hexRgb = h => [1, 3, 5].map(k => parseInt(h.slice(k, k + 2), 16));
+  function pickFrom(e, el, W, H, half) {
+    const r = el.getBoundingClientRect(), n = half * 2 + 1, x = Math.round((e.clientX - r.left) / r.width * W) - half, y = Math.round((e.clientY - r.top) / r.height * H) - half;
+    eye.fillStyle = '#fff'; eye.fillRect(0, 0, n, n); eye.drawImage(el, x, y, n, n, 0, 0, n, n);
+    const d = eye.getImageData(0, 0, n, n).data, all = []; for (let i = 0; i < n * n * 4; i += 4) all.push([d[i], d[i + 1], d[i + 2]]);
+    const lit = all.filter(p => .3 * p[0] + .59 * p[1] + .11 * p[2] > 74), use = lit.length > all.length * .3 ? lit : all;   // 검은 외곽선은 빼되, 검은 몸을 짚으면 검정
+    let best = [], most = 0; for (const p of use) { const near = use.filter(q => Math.abs(p[0] - q[0]) + Math.abs(p[1] - q[1]) + Math.abs(p[2] - q[2]) < 40); if (near.length > most) { most = near.length; best = near; } }   // 짚은 자리에서 가장 넓은 색
+    const c = [0, 1, 2].map(k => Math.round(best.reduce((a, p) => a + p[k], 0) / best.length)), L = lab(c);
+    let k = 0, i = 0, m = 1e9; FAMILY.forEach((f, a) => f.c.forEach((h, b) => { const q = lab(hexRgb(h)), v = Math.hypot(q[0] - L[0], q[1] - L[1], q[2] - L[2]); if (v < m) { m = v; k = a; i = b; } }));
+    choose(k, i, '#' + c.map(v => v.toString(16).padStart(2, '0')).join('').toUpperCase()); blip(520);
+  }
+  $('#ref').addEventListener('pointerdown', (e) => { const im = $('#ref'); if (tool !== 'pick' || !im.naturalWidth) return; e.preventDefault(); pickFrom(e, im, im.naturalWidth, im.naturalHeight, 6); });
+  function setTool(t) {
+    if (t === 'pick' && tool === 'pick') t = before;   // 다시 누르면 그만두기
+    else if (t === 'pick') before = tool === 'eraser' ? 'fill' : tool;
+    tool = t; studio.classList.toggle('picking', t === 'pick');
+    document.querySelectorAll('.tool[data-tool]').forEach(b => b.setAttribute('aria-pressed', b.dataset.tool === t ? 'true' : 'false'));
+  }
+  document.querySelectorAll('.tool[data-tool]').forEach(b => b.addEventListener('click', () => setTool(b.dataset.tool)));
+
+  choose(2, 2);
+
+  // ---------- 페이지 열기 ----------
+  function openPage(p) {
+    busy = p.id; const savedP = readFull(p.id);
+    const img = new Image();
+    img.onload = async () => {
+      const saved = await savedP, s = saved ? await loadImg(saved).catch(() => null) : null; if (busy !== p.id) return;   // 그새 다른 그림을 눌렀으면 그쪽만
+      page = p; undoStack = []; updateUndo(); dirty = false;
+      lctx.clearRect(0, 0, S, S); lctx.drawImage(img, 0, 0, S, S);
+      const d = lctx.getImageData(0, 0, S, S).data;
+      const raw = new Uint8Array(S * S);
+      for (let i = 0; i < S * S; i++) raw[i] = d[i * 4 + 3] > 60 ? 1 : 0;
+      wall = dilate(raw, 1);                         // 작은 틈 막기
+      pctx.clearRect(0, 0, S, S);
+      if (s) pctx.drawImage(s, 0, 0);
+      $('#ref').src = 'refs/' + p.id + '.webp';
+      picker.hidden = true; studio.hidden = false; fit();
+    };
+    img.src = p.src;
+  }
+  function goHome() { persist(); busy = ''; page = null; studio.hidden = true; picker.hidden = false; renderCards(); }
+  $('#home').addEventListener('click', goHome);
+
+  function persist() {
+    if (!page || !dirty) return;   // 안 바뀌었으면 다시 쓰지 않는다
+    dirty = false; const id = page.id, blank = isBlank(), full = blank ? null : paint.toDataURL('image/png'); thumbs[id] = blank ? null : shrink(paint);
+    put(id, full, thumbs[id]).then(() => localStorage.removeItem(KEY + id)).catch(() => { try { full ? localStorage.setItem(KEY + id, full) : localStorage.removeItem(KEY + id); } catch (e) { } });
+  }
+  function isBlank() {
+    const d = pctx.getImageData(0, 0, S, S).data;
+    for (let i = 3; i < d.length; i += 4 * 97) if (d[i]) return false;
+    return true;
+  }
+  document.addEventListener('visibilitychange', () => { if (document.hidden) persist(); });
+  addEventListener('pagehide', persist);
+
+  // ---------- 화면 맞추기 ----------
+  function fit() {
+    const w = $('#wrap').getBoundingClientRect();
+    const side = Math.max(120, Math.floor(Math.min(w.width, w.height)));
+    board.style.width = board.style.height = side + 'px';
+  }
+  addEventListener('resize', () => { if (!studio.hidden) fit(); });
+
+  // ---------- 되돌리기 ----------
+  function snapshot() {
+    dirty = true; undoStack.push(pctx.getImageData(0, 0, S, S));
+    if (undoStack.length > UNDO_MAX) undoStack.shift();
+    updateUndo();
+  }
+  function updateUndo() { $('#undo').disabled = undoStack.length === 0; }
+  $('#undo').addEventListener('click', () => {
+    const s = undoStack.pop(); if (s) { pctx.putImageData(s, 0, 0); dirty = true; } updateUndo();
+  });
+  // 처음부터: 한 번에 지운다 (12-16 피드백). 실수로 눌러도 되돌리기로 살린다.
+  $('#clear').addEventListener('click', () => {
+    snapshot(); pctx.clearRect(0, 0, S, S); blip(300);
+  });
+
+  // ---------- 칠하기 ----------
+  function dilate(m, r) {
+    let a = m;
+    for (let k = 0; k < r; k++) {
+      const b = new Uint8Array(a);
+      for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+        const i = y * S + x; if (a[i]) continue;
+        if ((x > 0 && a[i - 1]) || (x < S - 1 && a[i + 1]) || (y > 0 && a[i - S]) || (y < S - 1 && a[i + S])) b[i] = 1;
+      }
+      a = b;
+    }
+    return a;
+  }
+  function nearestOpen(x, y) {
+    if (!wall[y * S + x]) return [x, y];
+    for (let r = 1; r <= 14; r++)
+      for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+        const nx = x + dx, ny = y + dy;
+        if (nx < 0 || ny < 0 || nx >= S || ny >= S) continue;
+        if (!wall[ny * S + nx]) return [nx, ny];
+      }
+    return null;
+  }
+  function fillAt(x, y, erase) {   // erase=true: 그 칸을 통째로 흰 바탕으로 되돌린다 (12-16 피드백)
+    const p = nearestOpen(x, y); if (!p) return;
+    const region = new Uint8Array(S * S);
+    const stack = [p[0], p[1]];
+    while (stack.length) {                               // 줄 단위 채우기
+      let cy = stack.pop(), cx = stack.pop();
+      let i = cy * S + cx;
+      while (cx > 0 && !wall[i - 1] && !region[i - 1]) { cx--; i--; }
+      let up = false, dn = false;
+      for (; cx < S && !wall[i] && !region[i]; cx++, i++) {
+        region[i] = 1;
+        if (cy > 0) { const u = i - S; if (!wall[u] && !region[u]) { if (!up) { stack.push(cx, cy - 1); up = true; } } else up = false; }
+        if (cy < S - 1) { const d = i + S; if (!wall[d] && !region[d]) { if (!dn) { stack.push(cx, cy + 1); dn = true; } } else dn = false; }
+      }
+    }
+    // 선 밑으로 3px 더 칠해서 선 가장자리에 흰 틈이 안 보이게
+    let grow = region;
+    for (let k = 0; k < 3; k++) {
+      const g = new Uint8Array(grow);
+      for (let i = 0; i < S * S; i++) {
+        if (grow[i] || !wall[i]) continue;
+        const x0 = i % S;
+        if ((x0 > 0 && grow[i - 1]) || (x0 < S - 1 && grow[i + 1]) || (i >= S && grow[i - S]) || (i < S * S - S && grow[i + S])) g[i] = 1;
+      }
+      grow = g;
+    }
+    snapshot();
+    const img = pctx.getImageData(0, 0, S, S), d = img.data;
+    const r = parseInt(color.slice(1, 3), 16), gg = parseInt(color.slice(3, 5), 16), b = parseInt(color.slice(5, 7), 16);
+    if (erase) { for (let i = 0; i < S * S; i++) if (grow[i]) d[i * 4 + 3] = 0; }
+    else for (let i = 0; i < S * S; i++) if (grow[i]) { const j = i * 4; d[j] = r; d[j + 1] = gg; d[j + 2] = b; d[j + 3] = 255; }
+    pctx.putImageData(img, 0, 0);
+    blip(erase ? 380 : 660 + Math.random() * 200);
+  }
+
+  // ---------- 손가락 입력 ----------
+  const touches = new Map();                             // 손가락마다 따로: 손바닥을 댄 채로도 그려진다
+  function toCanvas(e) {
+    const r = paint.getBoundingClientRect();
+    return [Math.round((e.clientX - r.left) / r.width * S), Math.round((e.clientY - r.top) / r.height * S)];
+  }
+  board.addEventListener('pointerdown', (e) => {
+    const [x, y] = toCanvas(e);
+    if (x < 0 || y < 0 || x >= S || y >= S) return;
+    if (tool === 'pick') { pickFrom(e, paint, S, S, 4); return; }
+    if (tool === 'fill' || tool === 'eraser') { fillAt(x, y, tool === 'eraser'); return; }
+    try { board.setPointerCapture(e.pointerId); } catch (x) { }
+    if (!touches.size) snapshot();
+    touches.set(e.pointerId, [x, y]); stroke(x, y, x, y);
+  });
+  board.addEventListener('pointermove', (e) => {
+    let last = touches.get(e.pointerId); if (!last) return;
+    const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
+    for (const ev of evs) { const [x, y] = toCanvas(ev); stroke(last[0], last[1], x, y); last = [x, y]; }
+    touches.set(e.pointerId, last);
+  });
+  const end = (e) => { touches.delete(e.pointerId); };
+  board.addEventListener('pointerup', end); board.addEventListener('pointercancel', end);
+  function stroke(x0, y0, x1, y1) {
+    pctx.save();
+    pctx.lineCap = pctx.lineJoin = 'round';
+    pctx.lineWidth = PEN_W; pctx.strokeStyle = color;
+    pctx.beginPath(); pctx.moveTo(x0, y0); pctx.lineTo(x1 + 0.01, y1); pctx.stroke();
+    pctx.restore();
+  }
+
+  // ---------- 저장 · 공유 ----------
+  $('#save').addEventListener('click', async () => {
+    const out = document.createElement('canvas'); out.width = S; out.height = S;
+    const o = out.getContext('2d');
+    o.fillStyle = '#fff'; o.fillRect(0, 0, S, S);
+    o.drawImage(paint, 0, 0); o.drawImage(lines, 0, 0);
+    o.font = '700 26px system-ui, sans-serif'; o.fillStyle = 'rgba(90,70,54,.55)'; o.textAlign = 'right';
+    o.fillText('@tino.and.coco', S - 24, S - 22);
+    persist();
+    const blob = await new Promise(r => out.toBlob(r, 'image/png'));
+    const name = `tino-and-coco-${page ? page.id : 'page'}.png`;
+    const file = new File([blob], name, { type: 'image/png' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file], title: 'Tino & Coco' }); return; } catch (e) { if (e && e.name === 'AbortError') return; }
+    }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    toast();
+  });
+  let tt = 0;
+  function toast() { const el = $('#toast'); el.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => el.classList.remove('on'), 1600); }
+
+  // ---------- 작은 소리 (칠할 때 '뽁') ----------
+  let ac = null;
+  function blip(f) {
+    try {
+      ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+      const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime;
+      o.type = 'sine'; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * 1.6, t + 0.09);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.18, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.16);
+      o.connect(g).connect(ac.destination); o.start(t); o.stop(t + 0.18);
+    } catch (e) { }
+  }
+
+  loadThumbs(); renderCards();
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});   // 태블릿 저장 공간이 모자라도 아이 그림은 지우지 말아 달라고 브라우저에 부탁
+})();
+</script>
+</body>
+</html>

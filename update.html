@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>놀이터 새 버전으로 바꾸기</title>
+<style>html,body{height:100%;margin:0}body{display:grid;place-content:center;justify-items:center;gap:18px;padding:24px;box-sizing:border-box;background:#8fd4ff;color:#2f2f2f;font:700 20px/1.5 system-ui,sans-serif;text-align:center}button{font:inherit;min-height:56px;padding:0 24px;border:0;border-radius:14px;background:#ff9a2e;color:#fff}[hidden]{display:none}</style>
+</head>
+<body>
+<div id="t">새 버전으로 바꾸는 중…</div><button id="b" type="button" hidden>다시 해 보기</button>
+<script>
+// 옛 판에서 못 넘어오는 기기용 비상구 (12-27): 이 주소는 오프라인 저장 목록에 없어 늘 서버에서 온다.
+// 저장해 둔 '놀이 파일'만 지우고 다시 받는다. 아이 그림(IndexedDB)과 설정·녹음(localStorage 등)은 건드리지 않는다.
+const t = document.getElementById('t'), b = document.getElementById('b');
+b.onclick = () => location.reload();
+(async () => {
+  try {
+    const root = new URL('./', location.href).href;
+    const get = async f => { const r = await fetch(root + f, { cache: 'reload' }); if (!r.ok) throw 0; await r.text(); };
+    await get('sw.js?x=' + Date.now());   // 인터넷이 되는지 먼저 확인하고 나서 지운다
+    if ('serviceWorker' in navigator) for (const r of await navigator.serviceWorker.getRegistrations()) if (r.scope.startsWith(root)) await r.unregister();
+    if (window.caches) for (const k of await caches.keys()) if (/^(playground|tkplay)-/.test(k)) await caches.delete(k);
+    for (const f of ['games/', 'games/index.html', 'shared/tk.js', 'shared/frame.js', 'shared/life.js', 'shared/hangul.js']) await get(f);   // 지운 다음에 받아야 옛 저장 파일이 끼어들지 않는다
+    location.replace(root + 'games/');
+  } catch (e) { t.textContent = '인터넷에 연결한 뒤 다시 눌러 주세요.'; b.hidden = false; }
+})();
+</script>
+</body>
+</html>
