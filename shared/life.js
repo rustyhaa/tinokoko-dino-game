@@ -81,20 +81,42 @@ const THEMES = {
 L.THEMES = THEMES;
 
 // ---------- 굽기 ----------
-const baked = [];
-function bake(name, w, h, ax, ay, s) {
-  const key = [name, w | 0, h | 0, ax, ay, s].join(), hit = baked.findIndex(b => b.key === key);
-  if (hit >= 0) { const b = baked[hit]; if (hit) { baked.splice(hit, 1); baked.unshift(b); } return b; }
+const baked = [], KEEP = 4;
+const bakeS = () => clamp(L.dpr(), 1, 1.5), keyOf = (name, w, h, ax, ay, s) => [name, w | 0, h | 0, ax, ay, s].join();
+// 굽는 일을 네 조각으로 나눠 돌려준다: 바로 필요하면 한꺼번에(bake), 미리 구울 때는 한 조각씩(warm)
+function bakeSteps(name, w, h, ax, ay, s) {
   const pad = Math.min(w, h) * .018, f = H.bgFit(name, -pad, -pad, w + pad * 2, h + pad * 2, ax, ay); if (!f) return null;
+  L.bakes = (L.bakes || 0) + 1;   // 시험용: 새로 구운 횟수
   const T = THEMES[name], cv = mk((w + pad * 2) * s, (h + pad * 2) * s), g = cv.getContext('2d'); g.setTransform(s, 0, 0, s, pad * s, pad * s);
-  g.imageSmoothingQuality = 'high'; g.drawImage(f.im, f.dx, f.dy, f.dw, f.dh);
   const R = Math.hypot(w, h), full = () => g.fillRect(-pad, -pad, w + pad * 2, h + pad * 2);
-  g.globalCompositeOperation = 'soft-light'; g.globalAlpha = .28; g.fillStyle = '#ff9a3c'; if (!/night|stars|band/.test(name)) full();   // 색을 조금 더 따뜻하고 진하게
-  g.globalAlpha = 1; let d = g.createRadialGradient(w * T.sun[0], h * T.sun[1], 0, w * T.sun[0], h * T.sun[1], R * .75); d.addColorStop(0, `rgba(${T.tint},.75)`); d.addColorStop(1, `rgba(${T.tint},0)`); g.fillStyle = d; full();
-  g.globalCompositeOperation = 'source-over'; d = g.createRadialGradient(w / 2, h * .48, R * .3, w / 2, h * .5, R * .62); d.addColorStop(0, `rgba(${T.edge},0)`); d.addColorStop(1, `rgba(${T.edge},.4)`); g.fillStyle = d; full();
-  g.globalCompositeOperation = 'overlay'; g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = g.createPattern(grain(), 'repeat'); g.fillRect(0, 0, cv.width, cv.height);
-  const b = { key, cv, pad, f }; baked.unshift(b); if (baked.length > 3) baked.pop(); return b;
+  return { b: { key: keyOf(name, w, h, ax, ay, s), cv, pad, f }, steps: [
+    () => { g.imageSmoothingQuality = 'high'; g.drawImage(f.im, f.dx, f.dy, f.dw, f.dh); },
+    () => { g.globalCompositeOperation = 'soft-light'; g.globalAlpha = .28; g.fillStyle = '#ff9a3c'; if (!/night|stars|band/.test(name)) full();   // 색을 조금 더 따뜻하고 진하게
+      g.globalAlpha = 1; const d = g.createRadialGradient(w * T.sun[0], h * T.sun[1], 0, w * T.sun[0], h * T.sun[1], R * .75); d.addColorStop(0, `rgba(${T.tint},.75)`); d.addColorStop(1, `rgba(${T.tint},0)`); g.fillStyle = d; full(); },
+    () => { g.globalCompositeOperation = 'source-over'; const d = g.createRadialGradient(w / 2, h * .48, R * .3, w / 2, h * .5, R * .62); d.addColorStop(0, `rgba(${T.edge},0)`); d.addColorStop(1, `rgba(${T.edge},.4)`); g.fillStyle = d; full(); },
+    () => { g.globalCompositeOperation = 'overlay'; g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = g.createPattern(grain(), 'repeat'); g.fillRect(0, 0, cv.width, cv.height); }] };
 }
+const keep = b => { baked.unshift(b); if (baked.length > KEEP) baked.pop(); return b; };
+function bake(name, w, h, ax, ay, s) {
+  const key = keyOf(name, w, h, ax, ay, s), hit = baked.findIndex(b => b.key === key);
+  if (hit >= 0) { const b = baked[hit]; if (hit) { baked.splice(hit, 1); baked.unshift(b); } return b; }
+  const j = bakeSteps(name, w, h, ax, ay, s); if (!j) return null; j.steps.forEach(f => f()); return keep(j.b);
+}
+// 곧 나올 배경(절정 장면·그림책 바다)은 놀이 시작 1초 뒤부터 한가할 때 한 조각씩 미리 굽는다: 처음 나오는 순간 멈칫하지 않게 (12-27). 배경·위치는 finale.js 의 bg·ay, 각 게임의 drawBg 와 같아야 한다
+const NEXT = { bath: [['bg_sea', .5, .2]], boat: [['bg_sea', .5, .2]], shapes: [['bg_sky', .5, .6]], blow: [['bg_sky', .5, 0]], stars: [['bg_stars', .5, 0]], book: [['bg_sea', .5, .45], ['bg_pk_forest', .5, .6]], meet: [['bg_sea', .5, .45], ['bg_pk_forest', .5, .6]] }[location.pathname.split('/').slice(-2)[0]] || [];
+const idle = f => window.requestIdleCallback ? requestIdleCallback(f, { timeout: 1500 }) : setTimeout(f, 60);
+let warmT = 0; function warmSoon() { clearTimeout(warmT); if (NEXT.length) warmT = setTimeout(warm, 1000); }
+async function warm() {
+  const w = TK.W, h = TK.H, s = bakeS(); if (w < 2) return;
+  for (const [name, ax, ay] of NEXT) {
+    const key = keyOf(name, w, h, ax, ay, s), have = () => baked.some(b => b.key === key); if (have()) continue;
+    let j = null; for (let i = 0; i < 40 && !(j = bakeSteps(name, w, h, ax, ay, s)); i++) await new Promise(r => setTimeout(r, 250)); if (!j) continue;   // 그림을 받는 중이면 기다림
+    try { await j.b.f.im.decode(); } catch (e) {}
+    for (const f of j.steps) { await new Promise(r => idle(r)); if (w !== TK.W || h !== TK.H || s !== bakeS()) return warmSoon(); f(); }
+    if (!have()) { baked.push(j.b); if (baked.length > KEEP) baked.splice(KEEP - 1, 1); }
+  }
+}
+warmSoon(); addEventListener('tkq', warmSoon); addEventListener('resize', warmSoon);
 
 // ---------- 움직이는 것들 ----------
 let px = 0, py = 0, tx = 0, ty = 0, beatC = '255,214,150', beatA = 0, stormT = -99;
@@ -152,7 +174,7 @@ if (H && H.drawBg) {
   const plain = H.drawBg;
   H.drawBg = (c, name, x, y, w, h, ax = .5, ay = .5) => {
     if (!THEMES[name] || w < 2 || h < 2) return plain(c, name, x, y, w, h, ax, ay);
-    const m = c.getTransform(), b = bake(name, w, h, ax, ay, clamp(Math.round(Math.abs(m.d) * 100) / 100, 1, 1.5)); if (!b) return null;
+    const b = bake(name, w, h, ax, ay, bakeS()); if (!b) return null;   // 배율은 화면 해상도로 고정: 지금 확대율(getTransform)로 구우면 칭찬 장면에서 화면이 당겨지는 동안 매 장면 새로 구워 0.15초씩 멈췄다 (12-27)
     const t = now(), k = L.calm ? 0 : 1; px += (tx - px) * .04; py += (ty - py) * .04;   // 손끝을 따라 배경이 아주 조금 움직여 깊이가 생김
     const ox = x - b.pad * clamp(px * 1.3 + Math.sin(t * .21) * .35, -1, 1) * k, oy = y - b.pad * clamp(py * 1.3 + Math.sin(t * .27) * .35, -1, 1) * k;
     c.drawImage(b.cv, ox - b.pad, oy - b.pad, w + b.pad * 2, h + b.pad * 2);
