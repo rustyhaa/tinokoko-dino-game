@@ -1,4 +1,4 @@
-// 설치된 기기에 새 버전이 뜨는지 (2026-12-26 "업데이트가 안 뜬다"의 재발 방지). PART=old | new | list
+// 설치된 기기에 새 버전이 뜨는지 (2026-12-26 "업데이트가 안 뜬다"의 재발 방지). PART=old | new | full | list
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path'), crypto = require('crypto'); const { ok, end } = require('./_kit');
 const ROOT = path.join(__dirname, '..'), PART = process.env.PART || '', part = n => !PART || PART === n, sleep = s => new Promise(r => setTimeout(r, s * 1000));
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.webp': 'image/webp', '.png': 'image/png', '.mp3': 'audio/mpeg', '.woff2': 'font/woff2', '.json': 'application/json' }, sha = b => crypto.createHash('sha256').update(b).digest('hex').slice(0, 12), read = f => fs.readFileSync(path.join(ROOT, f));
@@ -11,7 +11,7 @@ const OLD = { 'games/index.html': Buffer.from(`<!doctype html><i id="ver">old</i
   'sw.js': Buffer.from(`const VERSION='playground-old0000000',L=['./games/','./games/index.html','./shared/tk.js','./shared/play.js'];const fill=async()=>{const c=await caches.open(VERSION);for(const u of L)if(!await c.match(new URL(u,registration.scope).href))await c.add(new Request(new URL(u,registration.scope).href,{cache:'no-cache'}))};const tidy=()=>caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith('playground-')&&k!==VERSION).map(k=>caches.delete(k))));oninstall=e=>e.waitUntil(fill().then(()=>skipWaiting()));onactivate=e=>e.waitUntil(clients.claim());onmessage=e=>e.waitUntil(fill().then(tidy));onfetch=e=>e.respondWith(caches.open(VERSION).then(async c=>{const h=await c.match(e.request,{ignoreSearch:true}),n=fetch(e.request);if(h)n.catch(()=>{});return h||n}))`) };
 (async () => {
   if (part('list')) { const bad = Object.keys(FILES).filter(f => !fs.existsSync(path.join(ROOT, f)) || sha(read(f)) !== FILES[f]); ok('sw.js 지문이 지금 파일과 같음 (다르면 common/build_games.py 다시)', !bad.length, bad.slice(0, 5)); }
-  if (!part('old') && !part('new')) return end();
+  if (!part('old') && !part('new') && !part('full')) return end();
   let cur = {}, delay = 0, got = [];
   const sv = http.createServer((q, r) => { let u = decodeURIComponent(q.url.split('?')[0]).slice(1); if (!u || u.endsWith('/')) u += 'index.html'; let d; try { d = cur[u] || read(u); } catch (e) { r.writeHead(404); return r.end(); } got.push(u); setTimeout(() => { r.writeHead(200, { 'Content-Type': MIME[path.extname(u)] || 'application/octet-stream', 'Cache-Control': 'max-age=600', ETag: '"' + sha(d) + '"' }); r.end(d); }, delay); });
   await new Promise(r => sv.listen(0, r)); const U = `http://localhost:${sv.address().port}/`, b = await chromium.launch();
@@ -39,6 +39,16 @@ const OLD = { 'games/index.html': Buffer.from(`<!doctype html><i id="ver">old</i
     // 설정 안 '새 버전 확인하기' 단추 한 번으로 (12-27)
     await full(p); cur = site('v4', { 'games/index.html': hub('v4'), 'voyage/main.js': Buffer.from(read('voyage/main.js') + '\n// v3') }); await p.click('#gear'); await p.click('#updBtn'); const t4 = await until(p, 'v4', 12); ok('단추를 누르면 새 버전', t4 !== null, t4); await sleep(.5); ok('바뀐 뒤 가장 새 버전이라고 말함', (await p.textContent('#updState')).includes('가장 새 버전')); ok('바뀌었다는 표시와 버전 번호', await p.waitForSelector('#newver', { timeout: 4000 }).then(() => true).catch(() => false) && (await p.textContent('#verNow')) === '지금 버전: ' + 'playground-v4'.slice(-4), await p.textContent('#verNow'));
     await full(p); await sleep(1); await c.setOffline(true); await p.goto(U + 'games/'); const off = await ver(p); await p.goto(U + 'voyage/?from=play'); ok('인터넷 없이도 새 버전', off === 'v4' && await p.evaluate(async () => (await (await fetch('main.js')).text()).endsWith('// v3')), off); ok('오류 없음', !errs.length, errs); await c.close();
+  }
+  // 3) 저장할 자리가 없는 기기(2026-12-27 태블릿: 알림도 없이 옛 판에 멈춤): 그래도 새 버전, 아이 그림은 그대로
+  if (part('full')) {
+    const c = await b.newContext({ viewport: { width: 893, height: 533 } }); cur = site('v1', { 'games/index.html': hub('v1') }); let p = await c.newPage(); await p.goto(U + 'games/'); for (let i = 0; i < 80 && !((await stored(p))['tkplay-files'] > Object.keys(FILES).length); i++) await sleep(.4);
+    await p.evaluate(() => new Promise(r => { const q = indexedDB.open('tk-draw', 1); q.onupgradeneeded = () => q.result.createObjectStore('docs', { keyPath: 'id' }); q.onsuccess = () => { const t = q.result.transaction('docs', 'readwrite'); t.objectStore('docs').put({ id: 7 }); t.oncomplete = () => { q.result.close(); r(); }; }; }));
+    const d = await c.newCDPSession(p), used = await p.evaluate(() => navigator.storage.estimate().then(e => e.usage)); await d.send('Storage.overrideQuotaForOrigin', { origin: U.slice(0, -1), quotaSize: Math.round(used) });
+    const no = await p.evaluate(async () => { try { await (await caches.open('x')).put('/x', new Response(new Uint8Array(3e6))); return false; } catch (e) { return e.name; } }); ok('자리 없는 상황 만들기', no === 'QuotaExceededError', no);
+    const big = f => Buffer.concat([read(f), Buffer.from('\n//' + 'x'.repeat(400000))]); cur = site('v2', { 'games/index.html': hub('v2'), 'shared/tk.js': big('shared/tk.js'), 'shared/frame.js': big('shared/frame.js'), 'shared/life.js': big('shared/life.js') });
+    const q = await c.newPage(); await q.goto(U + 'games/'); await sleep(6); await q.goto(U + 'games/'); ok('자리가 없어도 새 버전', await until(q, 'v2', 8) !== null, { ver: await ver(q), 저장: await stored(q) });
+    ok('아이 그림은 그대로', await q.evaluate(() => new Promise(r => { const o = indexedDB.open('tk-draw', 1); o.onsuccess = () => { const g = o.result.transaction('docs').objectStore('docs').get(7); g.onsuccess = () => r(!!g.result); }; }))); await c.close();
   }
   await b.close(); sv.close(); end();
 })();

@@ -5,7 +5,7 @@
 //  3) 옛 파일은 다 채운 뒤 버전마다 딱 한 번만 지운다 (옛 버전이 받는 중인 새 버전을 지우던 문제, 2026-12-26)
 // 이 파일은 common/build_games.py 가 만든다. 게임 파일만 바꿔 올리고 이 파일을 안 바꾸면 설치된 기기에는 안 보인다
 //  → 배포는 반드시 common/deploy_pages.sh 로.
-const VERSION = 'playground-1494a00992';
+const VERSION = 'playground-a999523cbd';
 const CORE = 68;
 const FILES = {
  "games/index.html": "0fa1d1ca0048",
@@ -775,11 +775,16 @@ const at = p => new URL(p, SCOPE).href, key = p => at(p) + '?h=' + FILES[p], PAT
 const same = async (p, r) => { const d = await crypto.subtle.digest('SHA-256', await r.clone().arrayBuffer()); return [...new Uint8Array(d).slice(0, 6)].map(x => x.toString(16).padStart(2, '0')).join('') === FILES[p]; };
 const olds = async () => Promise.all((await caches.keys()).filter(k => k.startsWith('playground-')).map(k => caches.open(k)));   // 예전 방식 저장소
 // 한 파일 채우기: 이미 있음 → 예전 저장소에 같은 내용이 있으면 옮김 → 서버. 1 채움, 0 인터넷 끊김, -1 서버 파일이 지문과 다름(배포가 퍼지는 중)
+// 저장할 자리가 없을 때(태블릿 용량 부족): 새 판에 없는 옛 놀이 파일을 먼저 지우고 다시 넣어 본다. 그래도 안 되면 -1 (저장만 못 함, 인터넷으로는 열림).
+// 예전에는 이걸 '인터넷 끊김'으로 보고 설치를 취소해서, 알림도 없이 영영 옛 판에 머물렀다 (12-27 실기기)
+let making = null;
+const room = () => making = making || (async () => { const s = await caches.open(STORE), keep = new Set(PATHS.map(key)); for (const r of await s.keys()) if (!keep.has(r.url)) await s.delete(r); for (const k of await caches.keys()) if (k.startsWith('playground-') || k === SEEN) await caches.delete(k); })().catch(() => {});
+const save = async (s, p, r) => { const c = r.clone(); try { await s.put(key(p), r); return 1; } catch (e) { await room(); try { await s.put(key(p), c); return 1; } catch (e2) { return -1; } } };
 const grab = async (s, old, p) => {
   if (await s.match(key(p))) return 1;
-  for (const c of old) { const r = await c.match(at(p), { ignoreSearch: true }); if (r && await same(p, r)) { await s.put(key(p), r); return 1; } }
+  for (const c of old) { const r = await c.match(at(p), { ignoreSearch: true }); if (r && await same(p, r)) return save(s, p, r); }
   let r; try { r = await fetch(at(p) + '?v=' + FILES[p]); if (!r.ok || !(await same(p, r))) return -1; } catch (e) { return 0; }
-  await s.put(key(p), r); return 1;
+  return save(s, p, r);
 };
 const fill = async paths => {
   const s = await caches.open(STORE), old = await olds(), have = new Set((await s.keys()).map(r => r.url)), todo = paths.filter(p => !have.has(key(p))); let worst = 1;
